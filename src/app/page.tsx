@@ -215,7 +215,7 @@ export default function Home() {
           <div className="hero-trust">
             <ShieldCheck size={16} />
             Des annonces à vérifier avant publication · Accès simple ·
-            Inscription aux informations par e-mail
+            Inscription à la newsletter (envoi à venir)
           </div>
         </div>
 
@@ -497,13 +497,13 @@ export default function Home() {
             NE RATEZ PLUS LES BONNES OCCASIONS
           </div>
           <h2>
-            Recevez les opportunités
+            Restez informé
             <br />
-            dans votre boîte e-mail.
+            des nouveautés du site.
           </h2>
           <p>
-            Inscrivez-vous pour recevoir les actualités et sélections
-            de Mali Opportunités Pro.
+            Enregistrez votre adresse avec votre consentement. Les messages par e-mail
+            seront envoyés lorsque le service de diffusion sera activé.
           </p>
         </div>
 
