@@ -139,6 +139,14 @@ export default function Home() {
     setNotice(error ? error.message : "Vous êtes déconnecté.");
   }
 
+  async function requestPasswordReset() {
+    if (!supabase || !authEmail) { setNotice("Saisissez d'abord votre adresse e-mail."); return; }
+    const { error } = await supabase.auth.resetPasswordForEmail(authEmail, {
+      redirectTo: window.location.origin + "/auth/reset-password",
+    });
+    setNotice(error ? error.message : "Si cette adresse correspond à un compte, un lien de réinitialisation sera envoyé.");
+  }
+
   return (
     <main>
       <header className="topbar">
@@ -559,6 +567,7 @@ export default function Home() {
               <label>Mot de passe<input type="password" minLength={6} required value={authPassword} onChange={(e)=>setAuthPassword(e.target.value)} /></label>
               <button className="btn btn-primary full" type="submit" disabled={authBusy || !supabase}>{authBusy ? "Patientez..." : authMode === "login" ? "Se connecter" : "Créer mon compte"}</button>
             </form>
+            {authMode === "login" && <button type="button" className="text-link" onClick={() => void requestPasswordReset()}>Mot de passe oublié ?</button>}
             <p>{authMode === "login" ? "Pas encore de compte ?" : "Vous avez déjà un compte ?"}{" "}
               <button type="button" className="text-link" onClick={()=>setAuthMode(authMode === "login" ? "signup" : "login")}>{authMode === "login" ? "Créer un compte" : "Se connecter"}</button>
             </p>
