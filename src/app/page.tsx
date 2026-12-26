@@ -1,7 +1,8 @@
 
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { createClient } from "../../supabase";
 import {
   Search,
   MapPin,
@@ -19,7 +20,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 
-import { demoOpportunities, type Opportunity } from "@/lib/types";
+import type { Opportunity } from "@/lib/types";
 
 const categories = [
   "Tout",
@@ -31,6 +32,16 @@ const categories = [
 ] as const;
 
 export default function Home() {
+  const supabase = useMemo(() => createClient(), []);
+  const [opportunities, setOpportunities] = useState<Opportunity[]>([]);
+  const [loadingOpportunities, setLoadingOpportunities] = useState(true);
+  const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [favorites, setFavorites] = useState<string[]>([]);
+  const [authMode, setAuthMode] = useState<"login" | "signup">("login");
+  const [authEmail, setAuthEmail] = useState("");
+  const [authPassword, setAuthPassword] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [authBusy, setAuthBusy] = useState(false);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<string>("Tout");
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -38,9 +49,35 @@ export default function Home() {
   const [notice, setNotice] = useState("");
   const [showLogin, setShowLogin] = useState(false);
 
+  useEffect(() => {
+    if (!supabase) { setLoadingOpportunities(false); return; }
+    let active = true;
+    const load = async () => {
+      const [{ data: authData }, { data, error }] = await Promise.all([
+        supabase.auth.getUser(),
+        supabase.from("opportunities").select("id,title,organization,category,location,deadline,description,source_url,is_featured").eq("status","published").eq("country_code","ML").order("created_at",{ascending:false}),
+      ]);
+      if (!active) return;
+      setUserEmail(authData.user?.email ?? null);
+      if (error) setNotice("Impossible de charger les annonces. Vérifiez la configuration de Supabase.");
+      else setOpportunities((data ?? []) as Opportunity[]);
+      setLoadingOpportunities(false);
+      if (authData.user) {
+        const { data: saved } = await supabase.from("favorites").select("opportunity_id");
+        if (active) setFavorites((saved ?? []).map((item) => item.opportunity_id));
+      }
+    };
+    void load();
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUserEmail(session?.user?.email ?? null);
+      if (!session) setFavorites([]);
+    });
+    return () => { active = false; listener.subscription.unsubscribe(); };
+  }, [supabase]);
+
   const items = useMemo(
     () =>
-      demoOpportunities.filter((item: Opportunity) => {
+      opportunities.filter((item: Opportunity) => {
         const matchesCategory =
           category === "Tout" || item.category === category;
 
@@ -52,11 +89,52 @@ export default function Home() {
     [query, category]
   );
 
-  function subscribe(e: FormEvent<HTMLFormElement>) {
+  async function subscribe(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setNotice(
-      "Aucune inscription n'a été enregistrée : les alertes e-mail ne sont pas encore activées."
-    );
+    setNotice("Enregistrement de votre adresse...");
+    try {
+      const response = await fetch("/api/newsletter",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email})});
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Inscription impossible.");
+      setNotice(result.message);
+      setEmail("");
+    } catch (error) { setNotice(error instanceof Error ? error.message : "Une erreur est survenue."); }
+  }
+
+  async function submitAuth(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!supabase) { setNotice("La connexion Supabase n'est pas configurée."); return; }
+    setAuthBusy(true);
+    const result = authMode === "login"
+      ? await supabase.auth.signInWithPassword({email:authEmail,password:authPassword})
+      : await supabase.auth.signUp({email:authEmail,password:authPassword,options:{data:{full_name:fullName}}});
+    setAuthBusy(false);
+    if (result.error) setNotice(result.error.message);
+    else if (authMode === "signup" && !result.data.session) {
+      setNotice("Compte créé. Consultez votre boîte e-mail pour confirmer votre adresse.");
+      setShowLogin(false);
+    } else {
+      setUserEmail(result.data.user?.email ?? authEmail);
+      setShowLogin(false);
+      setNotice("Connexion réussie.");
+    }
+  }
+
+  async function toggleFavorite(id: string) {
+    if (!supabase || !userEmail) { setNotice("Connectez-vous pour enregistrer vos favoris."); setShowLogin(true); return; }
+    if (favorites.includes(id)) {
+      const {error}=await supabase.from("favorites").delete().eq("opportunity_id",id);
+      if (!error) setFavorites((current)=>current.filter((item)=>item!==id)); else setNotice(error.message);
+    } else {
+      const {error}=await supabase.from("favorites").insert({opportunity_id:id});
+      if (!error) setFavorites((current)=>[...current,id]); else setNotice(error.message);
+    }
+  }
+
+  async function signOut() {
+    if (!supabase) return;
+    const {error}=await supabase.auth.signOut();
+    setNotice(error ? error.message : "Vous êtes déconnecté.");
   }
 
   return (
@@ -79,12 +157,7 @@ export default function Home() {
           <a href="#abonnements" onClick={() => setMobileOpen(false)}>
             Abonnements
           </a>
-          <button
-            className="btn btn-outline nav-login"
-            onClick={() => setShowLogin(true)}
-          >
-            Connexion
-          </button>
+          {userEmail ? <button className="btn btn-outline nav-login" onClick={signOut}>Déconnexion</button> : <button className="btn btn-outline nav-login" onClick={() => {setAuthMode("login");setShowLogin(true);}}>Connexion</button>}
         </nav>
 
         <button
@@ -235,10 +308,12 @@ export default function Home() {
         </div>
 
         <div className="opportunity-grid">
+          {loadingOpportunities && <div className="empty">Chargement des annonces vérifiées...</div>}
           {items.map((item) => (
             <article className="op-card" key={item.id}>
               <div className="op-top">
                 <span className="category-tag">{item.category}</span>
+                <button type="button" className="favorite-button" onClick={() => void toggleFavorite(item.id)} aria-label="Ajouter aux favoris">{favorites.includes(item.id) ? "♥" : "♡"}</button>
                 {item.is_featured && (
                   <span className="featured">À la une</span>
                 )}
@@ -272,10 +347,8 @@ export default function Home() {
             </article>
           ))}
 
-          {items.length === 0 && (
-            <div className="empty">
-              Aucune opportunité vérifiée n’est publiée pour le moment. Revenez bientôt.
-            </div>
+          {!loadingOpportunities && items.length === 0 && (
+            <div className="empty">Aucune opportunité vérifiée n’est publiée pour le moment. Revenez bientôt.</div>
           )}
         </div>
 
@@ -476,18 +549,16 @@ export default function Home() {
             </button>
 
             <div className="eyebrow">ESPACE MEMBRE</div>
-            <h2>Connexion bientôt disponible</h2>
-            <p>
-              L'authentification sera activée après la configuration
-              de Supabase. Cette version permet déjà de présenter
-              l'interface et le parcours utilisateur.
+            <h2>{authMode === "login" ? "Bienvenue" : "Créer un compte"}</h2>
+            <form onSubmit={submitAuth} className="auth-form">
+              {authMode === "signup" && <label>Nom complet<input required value={fullName} onChange={(e)=>setFullName(e.target.value)} /></label>}
+              <label>Adresse e-mail<input type="email" required value={authEmail} onChange={(e)=>setAuthEmail(e.target.value)} /></label>
+              <label>Mot de passe<input type="password" minLength={6} required value={authPassword} onChange={(e)=>setAuthPassword(e.target.value)} /></label>
+              <button className="btn btn-primary full" type="submit" disabled={authBusy || !supabase}>{authBusy ? "Patientez..." : authMode === "login" ? "Se connecter" : "Créer mon compte"}</button>
+            </form>
+            <p>{authMode === "login" ? "Pas encore de compte ?" : "Vous avez déjà un compte ?"}{" "}
+              <button type="button" className="text-link" onClick={()=>setAuthMode(authMode === "login" ? "signup" : "login")}>{authMode === "login" ? "Créer un compte" : "Se connecter"}</button>
             </p>
-            <button
-              className="btn btn-primary full"
-              onClick={() => setShowLogin(false)}
-            >
-              J'ai compris
-            </button>
           </div>
         </div>
       )}
