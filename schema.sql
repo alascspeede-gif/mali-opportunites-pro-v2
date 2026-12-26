@@ -169,3 +169,8 @@ using (public.is_current_user_admin());
 create index if not exists newsletter_subscribers_active_email_idx
 on public.newsletter_subscribers(email)
 where unsubscribed_at is null;
+
+
+-- Prevent members from changing their own role to admin through the profile update policy.
+revoke update on table public.profiles from authenticated;
+grant update (full_name, phone, country_code) on table public.profiles to authenticated;
