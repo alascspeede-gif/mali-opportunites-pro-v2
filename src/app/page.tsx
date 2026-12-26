@@ -202,7 +202,7 @@ export default function Home() {
             </p>
           </div>
           <span className="demo-label">
-            APERÇU DE DÉMONSTRATION
+            ANNONCES VÉRIFIÉES
           </span>
         </div>
 
@@ -275,15 +275,13 @@ export default function Home() {
 
           {items.length === 0 && (
             <div className="empty">
-              Aucun résultat. Essayez un autre mot-clé ou une autre catégorie.
+              Aucune opportunité vérifiée n’est publiée pour le moment. Revenez bientôt.
             </div>
           )}
         </div>
 
         <p className="disclaimer">
-          Les fiches affichées ici sont des exemples de démonstration,
-          pas des offres actives. Les annonces réelles devront être
-          contrôlées et sourcées par l'administration.
+          Chaque annonce publiée sur Mali Opportunités Pro devra être vérifiée et accompagnée de sa source officielle.
         </p>
       </section>
 
