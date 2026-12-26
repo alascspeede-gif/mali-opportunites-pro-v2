@@ -17,11 +17,15 @@ export default function AdminPage() {
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
-    const response = await fetch("/api/admin/opportunities", { cache: "no-store" });
-    const result = await response.json();
-    if (!response.ok) { setMessage(result.error || "Accès refusé."); return; }
-    setItems(result.opportunities ?? []);
-    setMessage("");
+    try {
+      const response = await fetch("/api/admin/opportunities", { cache: "no-store" });
+      const result = await response.json();
+      if (!response.ok) { setMessage(result.error || "Accès refusé."); return; }
+      setItems(result.opportunities ?? []);
+      setMessage("");
+    } catch {
+      setMessage("Impossible de joindre le serveur. Vérifiez votre connexion puis réessayez.");
+    }
   }, []);
 
   useEffect(() => { void load(); }, [load]);
