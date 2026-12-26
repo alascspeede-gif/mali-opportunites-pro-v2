@@ -4,7 +4,7 @@ export type Opportunity = {
   organization: string;
   category: string;
   location: string;
-  deadline: string;
+  deadline: string | null;
   description: string;
   source_url: string;
   is_featured: boolean;
