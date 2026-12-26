@@ -1,70 +1,32 @@
 # Mali Opportunités Pro
 
-Première base de produit SaaS pour le lancement au Mali, avec une architecture extensible à d'autres pays.
+MVP de plateforme d'annonces d'opportunités, conçu d'abord pour le Mali.
 
-## Ce qui est inclus
-- Interface responsive (mobile et ordinateur).
-- Page d'accueil, recherche et filtres par catégorie.
-- Présentation des formules Essentiel et Premium.
-- Inscription et connexion par e-mail/mot de passe via Supabase (après configuration).
-- Affichage dynamique des annonces publiées dans Supabase.
-- Gestion des favoris par membre connecté.
-- Espace administrateur pour publier, modifier et archiver les annonces.
-- Inscription newsletter enregistrée côté serveur (l'envoi automatique reste à connecter).
-- Schéma Supabase : profils, annonces, favoris, abonnements, préférences d'alertes.
-- Politiques RLS de départ.
-- Variables d'environnement d'exemple.
+## Fonctionnalités présentes dans le code
+- Interface responsive avec recherche et filtres par catégorie.
+- Affichage des annonces publiées dans Supabase (pays ML).
+- Création de compte, connexion, déconnexion et réinitialisation du mot de passe via Supabase Auth.
+- Favoris des membres connectés.
+- Espace d'administration protégé par le rôle `admin` : publier, modifier et archiver des annonces.
+- Inscription à la newsletter avec consentement explicite, enregistrée côté serveur.
+- Schéma SQL de départ pour les profils, annonces, favoris, abonnements, préférences et abonnés newsletter.
 
-## État honnête de cette livraison
-Cette livraison est un **MVP de départ / prototype fonctionnel d'interface**, pas encore un service commercial en production. Les annonces affichées sont explicitement des exemples. La connexion, l'administration réelle, les e-mails automatiques, le paiement Mobile Money, le nom de domaine et l'hébergement doivent être configurés et testés avec les comptes du propriétaire.
+## Limites à connaître
+Ce dépôt n'est pas encore un service commercial prêt à encaisser des paiements. La configuration Supabase et l'exécution du schéma SQL sont obligatoires pour les comptes, annonces et favoris. L'envoi automatique des e-mails n'est pas encore connecté : le formulaire newsletter enregistre les adresses mais n'envoie pas de messages. Les préférences d'alertes, les paiements Mobile Money, les abonnements payants, le désabonnement newsletter, les pages légales, la limitation de débit et les tests de bout en bout restent à réaliser. Les boutons de choix de formule affichent seulement un message d'information.
 
-Aucun compte marchand, clé secrète, domaine ou compte bancaire n'est créé par ce dépôt.
+Aucune annonce fictive n'est préchargée : la liste reste vide tant que des annonces vérifiées n'ont pas été publiées par un administrateur.
 
-## Démarrage local
-1. Installer Node.js 20 ou plus récent.
-2. Décompresser le projet et ouvrir un terminal dans ce dossier.
-3. Exécuter `npm install`.
-4. Copier `.env.example` vers `.env.local`.
-5. Créer un projet Supabase et renseigner l'URL et la clé anon.
-6. Dans Supabase SQL Editor, exécuter `supabase/schema.sql`.
-7. Exécuter `npm run dev`, puis ouvrir http://localhost:3000.
-
-L'interface de démonstration peut être consultée sans Supabase. Les données affichées restent alors locales et ne sont pas sauvegardées.
-
-## Configuration Supabase recommandée
-- Activer l'authentification par e-mail (magic link ou mot de passe).
-- Configurer les URL de redirection et le domaine de production.
-- Créer le premier administrateur depuis une session SQL de confiance en attribuant `role = 'admin'` à son profil.
-- Vérifier les politiques RLS avant toute ouverture publique.
-- Ne jamais placer `SUPABASE_SERVICE_ROLE_KEY` dans une variable `NEXT_PUBLIC_*`.
-
-## Paiements au Mali
-Ne pas collecter de paiement avant d'avoir ouvert et vérifié un compte marchand auprès d'un prestataire compatible (par exemple CinetPay ou autre opérateur agréé), obtenu les clés API et testé les notifications serveur. Les paiements doivent être confirmés par webhook signé côté serveur, jamais par une simple redirection navigateur. Le choix du prestataire dépend de l'éligibilité du compte et des conditions en vigueur.
-
-## Avant le lancement public
-- Remplacer toutes les annonces de démonstration par des opportunités vérifiées, avec source officielle et date limite.
-- Construire les routes sécurisées d'administration (création, modification, archivage).
-- Activer authentification et gestion des profils.
-- Développer le moteur de favoris et préférences d'alertes.
-- Connecter un fournisseur d'e-mails transactionnels et gérer le désabonnement.
-- Intégrer et tester un prestataire Mobile Money.
-- Ajouter pages légales : confidentialité, conditions d'utilisation, politique de cookies et contact.
-- Mettre en place sauvegardes, journalisation, limitation de débit et surveillance.
-- Déployer sur un hébergeur, connecter le domaine et tester sur Android à faible débit.
-
-## Décisions produit initiales
-- Marché initial : Mali (code pays ML).
-- Expansion future : autres pays africains via `country_code`.
-- Langue : français.
-- Prix proposés : Essentiel 1 500 FCFA/mois ; Premium 2 500 FCFA/mois. À valider commercialement avant encaissement.
-
-
-## Configuration après déploiement
-
-1. Renseigner dans Vercel les variables `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` et `SUPABASE_SERVICE_ROLE_KEY`. La clé service-role doit rester secrète et ne jamais commencer par `NEXT_PUBLIC_`.
-2. Dans Supabase, ouvrir SQL Editor et exécuter le fichier `schema.sql`.
-3. Créer le premier compte depuis le formulaire du site, puis confirmer l'adresse e-mail.
-4. Dans Supabase SQL Editor, attribuer le rôle administrateur au compte propriétaire en remplaçant l'adresse :
+## Configuration technique
+1. Utiliser Node.js 20 ou plus récent.
+2. Exécuter `npm install`.
+3. Copier `.env.example` vers `.env.local`.
+4. Renseigner :
+   - `NEXT_PUBLIC_SUPABASE_URL`
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+   - `SUPABASE_SERVICE_ROLE_KEY` (serveur uniquement, jamais avec le préfixe `NEXT_PUBLIC_`)
+5. Dans Supabase SQL Editor, exécuter le fichier `schema.sql` situé à la racine du dépôt.
+6. Dans Supabase Auth, configurer l'authentification e-mail et les URL de redirection pour le domaine de production.
+7. Créer un compte depuis le site, confirmer l'adresse e-mail, puis attribuer le rôle administrateur depuis SQL Editor en remplaçant l'adresse :
    ```sql
    update public.profiles
    set role = 'admin'
@@ -73,6 +35,16 @@ Ne pas collecter de paiement avant d'avoir ouvert et vérifié un compte marchan
      where email = 'VOTRE_ADRESSE_EMAIL'
    );
    ```
-5. Ouvrir `/admin` sur le site pour publier et gérer les annonces.
+8. Ouvrir `/admin` pour publier des annonces vérifiées avec leurs sources officielles.
 
-Les alertes automatiques par e-mail et les paiements Mobile Money ne sont pas encore activés. Ils nécessitent un fournisseur d'envoi e-mail vérifié et un compte marchand avec clés API. Ne pas encaisser avant validation et tests de bout en bout.
+## Sécurité et paiements
+- Ne jamais exposer la clé `SUPABASE_SERVICE_ROLE_KEY` dans le navigateur ou dans une variable `NEXT_PUBLIC_*`.
+- Ne pas encaisser avant d'avoir un compte marchand valide auprès d'un prestataire de paiement compatible au Mali, des clés API serveur et des webhooks signés testés.
+- Ne pas considérer un simple retour navigateur comme une preuve de paiement.
+- Examiner les politiques RLS et faire un test de sécurité avant toute ouverture publique.
+
+## Tarifs envisagés
+- Essentiel : 1 500 FCFA/mois.
+- Premium : 2 500 FCFA/mois.
+
+Ces tarifs sont des propositions d'interface, pas des offres activées. Aucun paiement ni renouvellement automatique n'est actuellement opérationnel.
