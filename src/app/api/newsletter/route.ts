@@ -25,7 +25,10 @@ export async function POST(request: Request) {
     });
     const { error } = await supabase
       .from("newsletter_subscribers")
-      .upsert({ email, country_code: "ML", unsubscribed_at: null }, { onConflict: "email" });
+      .upsert(
+        { email, country_code: "ML", consent_at: new Date().toISOString(), unsubscribed_at: null },
+        { onConflict: "email" }
+      );
 
     if (error) {
       return NextResponse.json({ error: "Impossible d'enregistrer votre adresse pour le moment." }, { status: 500 });
