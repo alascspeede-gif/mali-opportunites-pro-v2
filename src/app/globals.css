@@ -9,3 +9,6 @@
 .auth-form label{display:grid;gap:6px;font-size:12px;color:var(--muted);font-weight:700}
 .auth-form input{width:100%;border:1px solid var(--line);border-radius:8px;padding:12px;font:inherit;color:var(--ink)}
 .auth-form button:disabled{opacity:.55;cursor:not-allowed}
+
+.newsletter-consent{display:flex;align-items:flex-start;gap:8px;color:#dce6ed;font-size:11px;line-height:1.5;margin-top:12px}
+.newsletter-consent input{margin-top:2px;accent-color:#e2ad4d}
