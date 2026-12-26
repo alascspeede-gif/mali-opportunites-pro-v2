@@ -41,6 +41,7 @@ export default function Home() {
   const [authEmail, setAuthEmail] = useState("");
   const [authPassword, setAuthPassword] = useState("");
   const [fullName, setFullName] = useState("");
+  const [phone, setPhone] = useState("");
   const [authBusy, setAuthBusy] = useState(false);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<string>("Tout");
@@ -108,7 +109,7 @@ export default function Home() {
     setAuthBusy(true);
     const result = authMode === "login"
       ? await supabase.auth.signInWithPassword({email:authEmail,password:authPassword})
-      : await supabase.auth.signUp({email:authEmail,password:authPassword,options:{data:{full_name:fullName}}});
+      : await supabase.auth.signUp({email:authEmail,password:authPassword,options:{data:{full_name:fullName, phone}}});
     setAuthBusy(false);
     if (result.error) setNotice(result.error.message);
     else if (authMode === "signup" && !result.data.session) {
@@ -553,7 +554,7 @@ export default function Home() {
             <div className="eyebrow">ESPACE MEMBRE</div>
             <h2>{authMode === "login" ? "Bienvenue" : "Créer un compte"}</h2>
             <form onSubmit={submitAuth} className="auth-form">
-              {authMode === "signup" && <label>Nom complet<input required value={fullName} onChange={(e)=>setFullName(e.target.value)} /></label>}
+              {authMode === "signup" && <><label>Nom complet<input required value={fullName} onChange={(e)=>setFullName(e.target.value)} /></label><label>Téléphone<input type="tel" required value={phone} onChange={(e)=>setPhone(e.target.value)} placeholder="+223..." /></label></>}
               <label>Adresse e-mail<input type="email" required value={authEmail} onChange={(e)=>setAuthEmail(e.target.value)} /></label>
               <label>Mot de passe<input type="password" minLength={6} required value={authPassword} onChange={(e)=>setAuthPassword(e.target.value)} /></label>
               <button className="btn btn-primary full" type="submit" disabled={authBusy || !supabase}>{authBusy ? "Patientez..." : authMode === "login" ? "Se connecter" : "Créer mon compte"}</button>
