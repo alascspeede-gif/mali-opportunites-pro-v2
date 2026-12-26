@@ -330,7 +330,7 @@ export default function Home() {
                 <span>
                   <CalendarDays size={15} />
                   Limite :{" "}
-                  {new Date(item.deadline).toLocaleDateString("fr-FR")}
+                  {item.deadline ? new Date(item.deadline).toLocaleDateString("fr-FR") : "Non précisée"}
                 </span>
               </div>
 
