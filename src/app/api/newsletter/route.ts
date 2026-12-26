@@ -7,6 +7,9 @@ export async function POST(request: Request) {
   try {
     const body = await request.json();
     const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+    if (body.consent !== true) {
+      return NextResponse.json({ error: "Consentement requis." }, { status: 400 });
+    }
     if (!emailPattern.test(email) || email.length > 254) {
       return NextResponse.json({ error: "Veuillez saisir une adresse e-mail valide." }, { status: 400 });
     }
