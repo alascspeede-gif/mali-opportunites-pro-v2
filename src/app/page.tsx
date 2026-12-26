@@ -86,7 +86,7 @@ export default function Home() {
 
         return matchesCategory && haystack.includes(query.toLowerCase());
       }),
-    [query, category]
+    [opportunities, query, category]
   );
 
   async function subscribe(e: FormEvent<HTMLFormElement>) {
@@ -507,7 +507,7 @@ export default function Home() {
           </div>
           <small>
             En vous inscrivant, vous acceptez de recevoir nos e-mails.
-            Désinscription possible à tout moment.
+            Les alertes automatiques seront activées après configuration du service e-mail.
           </small>
         </form>
       </section>
