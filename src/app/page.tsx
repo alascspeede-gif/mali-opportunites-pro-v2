@@ -46,6 +46,7 @@ export default function Home() {
   const [category, setCategory] = useState<string>("Tout");
   const [mobileOpen, setMobileOpen] = useState(false);
   const [email, setEmail] = useState("");
+  const [newsletterConsent, setNewsletterConsent] = useState(false);
   const [notice, setNotice] = useState("");
   const [showLogin, setShowLogin] = useState(false);
 
@@ -93,7 +94,7 @@ export default function Home() {
     e.preventDefault();
     setNotice("Enregistrement de votre adresse...");
     try {
-      const response = await fetch("/api/newsletter",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email})});
+      const response = await fetch("/api/newsletter",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email, consent:newsletterConsent})});
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Inscription impossible.");
       setNotice(result.message);
@@ -505,10 +506,11 @@ export default function Home() {
               M'inscrire
             </button>
           </div>
-          <small>
-            En vous inscrivant, vous acceptez de recevoir nos e-mails.
-            Les alertes automatiques seront activées après configuration du service e-mail.
-          </small>
+          <label className="newsletter-consent">
+            <input type="checkbox" required checked={newsletterConsent} onChange={(e) => setNewsletterConsent(e.target.checked)} />
+            J'accepte l'enregistrement de mon adresse pour recevoir les informations de Mali Opportunités Pro.
+          </label>
+          <small>Votre adresse est enregistrée de manière sécurisée. Les envois automatiques seront activés après configuration du service e-mail.</small>
         </form>
       </section>
 
