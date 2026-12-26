@@ -50,7 +50,7 @@ export async function POST(request: Request) {
     if (!title || !organization || !location || !description || !categories.includes(category) || !["https:", "http:"].includes(parsedUrl.protocol)) {
       return NextResponse.json({ error: "Veuillez renseigner tous les champs obligatoires et un lien source valide." }, { status: 400 });
     }
-    if (deadline && !/^\d{4}-\d{2}-\d{2}$/.test(deadline)) return NextResponse.json({ error: "Date limite invalide." }, { status: 400 });
+    if (deadline && !isValidDateOnly(deadline)) return NextResponse.json({ error: "Date limite invalide." }, { status: 400 });
 
     const { data, error } = await access.supabase.from("opportunities").insert({
       title, organization, category, location, description, source_url: sourceUrl,
@@ -89,7 +89,7 @@ export async function PATCH(request: Request) {
     if (!title || !organization || !location || !description || !categories.includes(category) || !["https:", "http:"].includes(parsedUrl.protocol)) {
       return NextResponse.json({ error: "Veuillez renseigner tous les champs obligatoires et un lien source valide." }, { status: 400 });
     }
-    if (deadline && !/^\d{4}-\d{2}-\d{2}$/.test(deadline)) return NextResponse.json({ error: "Date limite invalide." }, { status: 400 });
+    if (deadline && !isValidDateOnly(deadline)) return NextResponse.json({ error: "Date limite invalide." }, { status: 400 });
     const { error } = await access.supabase.from("opportunities").update({
       title, organization, category, location, description, source_url: sourceUrl,
       deadline, verified_at: new Date().toISOString(), status: "published",
