@@ -401,10 +401,10 @@ export default function Home() {
             <div className="step-icon">
               <Bell />
             </div>
-            <h3>Recevez des alertes</h3>
+            <h3>Suivez les nouveautés</h3>
             <p>
-              Choisissez vos centres d'intérêt pour recevoir une sélection
-              par e-mail.
+              Consultez régulièrement les annonces publiées et inscrivez-vous
+              à la newsletter. Les alertes automatiques seront activées plus tard.
             </p>
           </div>
 
@@ -468,9 +468,9 @@ export default function Home() {
             </p>
             <ul>
               <li><CheckCircle2 /> Tous les avantages Essentiel</li>
-              <li><CheckCircle2 /> Sélections prioritaires</li>
-              <li><CheckCircle2 /> Alertes personnalisées</li>
-              <li><CheckCircle2 /> Contenus pratiques exclusifs</li>
+              <li><CheckCircle2 /> Sélections prioritaires (à activer)</li>
+              <li><CheckCircle2 /> Alertes personnalisées (à activer)</li>
+              <li><CheckCircle2 /> Contenus pratiques exclusifs (à venir)</li>
             </ul>
             <button
               className="btn btn-primary full"
