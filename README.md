@@ -6,7 +6,11 @@ Première base de produit SaaS pour le lancement au Mali, avec une architecture 
 - Interface responsive (mobile et ordinateur).
 - Page d'accueil, recherche et filtres par catégorie.
 - Présentation des formules Essentiel et Premium.
-- Parcours de démonstration pour connexion et inscription newsletter.
+- Inscription et connexion par e-mail/mot de passe via Supabase (après configuration).
+- Affichage dynamique des annonces publiées dans Supabase.
+- Gestion des favoris par membre connecté.
+- Espace administrateur pour publier, modifier et archiver les annonces.
+- Inscription newsletter enregistrée côté serveur (l'envoi automatique reste à connecter).
 - Schéma Supabase : profils, annonces, favoris, abonnements, préférences d'alertes.
 - Politiques RLS de départ.
 - Variables d'environnement d'exemple.
@@ -53,3 +57,22 @@ Ne pas collecter de paiement avant d'avoir ouvert et vérifié un compte marchan
 - Expansion future : autres pays africains via `country_code`.
 - Langue : français.
 - Prix proposés : Essentiel 1 500 FCFA/mois ; Premium 2 500 FCFA/mois. À valider commercialement avant encaissement.
+
+
+## Configuration après déploiement
+
+1. Renseigner dans Vercel les variables `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` et `SUPABASE_SERVICE_ROLE_KEY`. La clé service-role doit rester secrète et ne jamais commencer par `NEXT_PUBLIC_`.
+2. Dans Supabase, ouvrir SQL Editor et exécuter le fichier `schema.sql`.
+3. Créer le premier compte depuis le formulaire du site, puis confirmer l'adresse e-mail.
+4. Dans Supabase SQL Editor, attribuer le rôle administrateur au compte propriétaire en remplaçant l'adresse :
+   ```sql
+   update public.profiles
+   set role = 'admin'
+   where id = (
+     select id from auth.users
+     where email = 'VOTRE_ADRESSE_EMAIL'
+   );
+   ```
+5. Ouvrir `/admin` sur le site pour publier et gérer les annonces.
+
+Les alertes automatiques par e-mail et les paiements Mobile Money ne sont pas encore activés. Ils nécessitent un fournisseur d'envoi e-mail vérifié et un compte marchand avec clés API. Ne pas encaisser avant validation et tests de bout en bout.
