@@ -55,9 +55,8 @@ export default function Home() {
   function subscribe(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setNotice(
-      "Merci ! L'inscription par e-mail sera activée après la configuration du service."
+      "Aucune inscription n'a été enregistrée : les alertes e-mail ne sont pas encore activées."
     );
-    setEmail("");
   }
 
   return (
@@ -185,8 +184,8 @@ export default function Home() {
           <span>Point de départ : le Mali</span>
         </div>
         <div>
-          <b>100%</b>
-          <span>Accessible sur mobile</span>
+          <b>Mobile</b>
+          <span>Conçu pour une utilisation mobile</span>
         </div>
       </section>
 
@@ -453,9 +452,7 @@ export default function Home() {
           Tous droits réservés.
         </span>
 
-        <a href="mailto:contact@maliopportunitespro.com">
-          Nous contacter
-        </a>
+        <span>Contact bientôt disponible</span>
       </footer>
 
       {notice && (
