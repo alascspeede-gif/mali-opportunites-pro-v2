@@ -124,3 +124,48 @@ for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
 -- Admin operations should be implemented through trusted server-side routes
 -- after checking profiles.role = 'admin'. Never trust a role supplied by the browser.
+
+
+-- Admin access is checked against the trusted profile row, never browser input.
+create or replace function public.is_current_user_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1 from public.profiles
+    where id = auth.uid() and role = 'admin'
+  );
+$$;
+
+drop policy if exists "admins read all opportunities" on public.opportunities;
+create policy "admins read all opportunities"
+on public.opportunities for select
+using (public.is_current_user_admin());
+
+drop policy if exists "admins create opportunities" on public.opportunities;
+create policy "admins create opportunities"
+on public.opportunities for insert
+with check (public.is_current_user_admin());
+
+drop policy if exists "admins update opportunities" on public.opportunities;
+create policy "admins update opportunities"
+on public.opportunities for update
+using (public.is_current_user_admin())
+with check (public.is_current_user_admin());
+
+drop policy if exists "admins delete opportunities" on public.opportunities;
+create policy "admins delete opportunities"
+on public.opportunities for delete
+using (public.is_current_user_admin());
+
+drop policy if exists "admins read profiles" on public.profiles;
+create policy "admins read profiles"
+on public.profiles for select
+using (public.is_current_user_admin());
+
+create index if not exists newsletter_subscribers_active_email_idx
+on public.newsletter_subscribers(email)
+where unsubscribed_at is null;
