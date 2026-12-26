@@ -133,7 +133,9 @@ export default function Home() {
       const {error}=await supabase.from("favorites").delete().eq("opportunity_id",id);
       if (!error) setFavorites((current)=>current.filter((item)=>item!==id)); else setNotice(error.message);
     } else {
-      const {error}=await supabase.from("favorites").insert({opportunity_id:id});
+      const { data: { user }, error: userError } = await supabase.auth.getUser();
+      if (userError || !user) { setNotice("Votre session a expiré. Reconnectez-vous."); return; }
+      const {error}=await supabase.from("favorites").insert({user_id:user.id,opportunity_id:id});
       if (!error) setFavorites((current)=>[...current,id]); else setNotice(error.message);
     }
   }
@@ -213,7 +215,7 @@ export default function Home() {
           <div className="hero-trust">
             <ShieldCheck size={16} />
             Des annonces à vérifier avant publication · Accès simple ·
-            Alertes e-mail
+            Inscription aux informations par e-mail
           </div>
         </div>
 
@@ -440,7 +442,7 @@ export default function Home() {
             </p>
             <ul>
               <li><CheckCircle2 /> Accès aux annonces</li>
-              <li><CheckCircle2 /> Alertes e-mail</li>
+              <li><CheckCircle2 /> Newsletter (envoi à activer)</li>
               <li><CheckCircle2 /> Liste de favoris</li>
             </ul>
             <button
