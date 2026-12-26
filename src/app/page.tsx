@@ -37,6 +37,7 @@ export default function Home() {
   const [loadingOpportunities, setLoadingOpportunities] = useState(true);
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [favorites, setFavorites] = useState<string[]>([]);
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [authMode, setAuthMode] = useState<"login" | "signup">("login");
   const [authEmail, setAuthEmail] = useState("");
   const [authPassword, setAuthPassword] = useState("");
@@ -52,7 +53,7 @@ export default function Home() {
   const [showLogin, setShowLogin] = useState(false);
 
   useEffect(() => {
-    if (!supabase) { setLoadingOpportunities(false); return; }
+    if (!supabase) { setLoadingOpportunities(false); setNotice("La base de données Supabase doit être configurée pour afficher les annonces."); return; }
     let active = true;
     const load = async () => {
       const [{ data: authData }, { data, error }] = await Promise.all([
@@ -86,9 +87,9 @@ export default function Home() {
         const haystack =
           `${item.title} ${item.organization} ${item.location}`.toLowerCase();
 
-        return matchesCategory && haystack.includes(query.toLowerCase());
+        return matchesCategory && haystack.includes(query.toLowerCase()) && (!favoritesOnly || favorites.includes(item.id));
       }),
-    [opportunities, query, category]
+    [opportunities, query, category, favoritesOnly, favorites]
   );
 
   async function subscribe(e: FormEvent<HTMLFormElement>) {
@@ -117,6 +118,10 @@ export default function Home() {
       setShowLogin(false);
     } else {
       setUserEmail(result.data.user?.email ?? authEmail);
+      if (result.data.user) {
+        const { data: saved } = await supabase.from("favorites").select("opportunity_id");
+        setFavorites((saved ?? []).map((item) => item.opportunity_id));
+      }
       setShowLogin(false);
       setNotice("Connexion réussie.");
     }
@@ -306,6 +311,7 @@ export default function Home() {
         </div>
 
         <div className="filters">
+          <button className={favoritesOnly ? "filter active" : "filter"} onClick={() => setFavoritesOnly((value) => !value)}>Mes favoris</button>
           {categories.map((c) => (
             <button
               key={c}
