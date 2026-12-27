@@ -62,7 +62,7 @@ export default function Home() {
       ]);
       if (!active) return;
       setUserEmail(authData.user?.email ?? null);
-      if (error) setNotice("Impossible de charger les annonces. Vérifiez la configuration de Supabase.");
+      if (error) { console.error("Supabase opportunities query failed:", error); setNotice(`Erreur Supabase (${error.code || "sans code"}) : ${error.message}`); }
       else setOpportunities((data ?? []) as Opportunity[]);
       setLoadingOpportunities(false);
       if (authData.user) {
