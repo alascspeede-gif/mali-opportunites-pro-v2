@@ -95,7 +95,7 @@ export async function POST() {
       const closing = fields?.date?.closing;
       const deadline = closing && /^\d{4}-\d{2}-\d{2}/.test(closing) ? closing.slice(0, 10) : null;
 
-      const { error } = await access.db.from("ingestion_candidates").upsert({
+      const { error } = await access.db.from("ingestion_candidates").insert({
         source_id: source.id,
         source_item_id: String(job.id ?? sourceUrl),
         source_url: sourceUrl,
@@ -107,7 +107,7 @@ export async function POST() {
         country_code: "ML",
         deadline,
         raw_data: job,
-      }, { onConflict: "source_url", ignoreDuplicates: true });
+      });
       if (error) skipped++; else added++;
     }
 
