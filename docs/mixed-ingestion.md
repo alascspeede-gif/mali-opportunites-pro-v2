@@ -17,7 +17,7 @@ Le projet prépare une collecte en deux circuits :
 
 - ReliefWeb : connecteur envisageable via l'API officielle, mais l'accès/appname et les conditions d'utilisation doivent être validés avant toute récupération.
 - Yabara / Mali Emploi / Malibaara : aucune API ou flux public réutilisable n'est confirmé dans ce dépôt. Les garder en validation manuelle jusqu'à autorisation ou documentation officielle.
-- Aucune source n'est préconfigurée ou activée. Aucun collecteur externe ni publication automatique n'est actuellement actif.
+- Connecteur de lecture ReliefWeb ajouté : il exige `RELIEFWEB_APPNAME` (nom approuvé par ReliefWeb), une source ReliefWeb active et les conditions vérifiées. Il récupère uniquement les offres explicitement associées au Mali et les place en validation manuelle.\n- Aucune publication automatique n'est activée. Le bouton d'activation automatique reste bloqué jusqu'à la mise en place et aux tests des contrôles de qualité.
 
 ### Étapes restantes
 
