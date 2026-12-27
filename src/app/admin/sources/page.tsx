@@ -15,7 +15,7 @@ export default function AdminSourcesPage() {
   const [sources, setSources] = useState<Source[]>([]);
   const [form, setForm] = useState(initial);
   const [message, setMessage] = useState("Chargement des sources...");
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(false);\n  const [collecting, setCollecting] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -42,6 +42,27 @@ export default function AdminSourcesPage() {
     setMessage(result.message || "Source enregistrée.");
     setForm(initial);
     await load();
+  }
+
+  async function addReliefWeb() {
+    setBusy(true); setMessage("");
+    const response = await fetch("/api/admin/ingestion/sources", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: "ReliefWeb", source_url: "https://reliefweb.int", feed_url: "https://api.reliefweb.int/v2/jobs", source_type: "api" }),
+    });
+    const result = await response.json();
+    setBusy(false);
+    setMessage(result.message || result.error || "Opération terminée.");
+    await load();
+  }
+
+  async function collectReliefWeb() {
+    if (!window.confirm("Lancer une récupération des offres ReliefWeb portant explicitement le code pays Mali ? Elles seront ajoutées à la file de validation, sans publication automatique.")) return;
+    setCollecting(true); setMessage("");
+    const response = await fetch("/api/admin/ingestion/reliefweb", { method: "POST" });
+    const result = await response.json();
+    setCollecting(false);
+    setMessage(result.message ? `${result.message} Reçues : ${result.received}, ajoutées : ${result.added}, ignorées : ${result.skipped}.` : result.error || "Collecte impossible.");
   }
 
   async function action(id: string, actionName: string) {
@@ -72,7 +93,7 @@ export default function AdminSourcesPage() {
       <p style={{ color: "#667788" }}>Enregistrez les sites officiels. Toute nouvelle source reste inactive jusqu'à vérification de ses droits d'utilisation.</p>
       {message && <p role="status" style={{ background: "#f1f5f8", padding: 12, borderRadius: 8 }}>{message}</p>}
       <form onSubmit={submit} style={{ display: "grid", gap: 12, background: "#f7f9fb", padding: 18, borderRadius: 12, margin: "20px 0" }}>
-        <h2 style={{ margin: 0, fontSize: 18 }}>Ajouter une source</h2>
+        <h2 style={{ margin: 0, fontSize: 18 }}>Ajouter une source</h2>\n        <button type="button" disabled={busy} onClick={() => void addReliefWeb()} style={{ justifySelf: "start", padding: "9px 12px" }}>Ajouter la source officielle ReliefWeb</button>
         <label style={label}>Nom du site ou de l'organisation<input required style={input} value={form.name} onChange={e => setForm(v => ({ ...v, name: e.target.value }))} placeholder="Ex. ReliefWeb" /></label>
         <label style={label}>Adresse du site officiel (HTTPS)<input required type="url" style={input} value={form.source_url} onChange={e => setForm(v => ({ ...v, source_url: e.target.value }))} placeholder="https://..." /></label>
         <label style={label}>Type de source<select style={input} value={form.source_type} onChange={e => setForm(v => ({ ...v, source_type: e.target.value }))}>
@@ -82,7 +103,7 @@ export default function AdminSourcesPage() {
         <button disabled={busy} style={{ background: "#123c5a", color: "white", border: 0, borderRadius: 8, padding: 12, fontWeight: 700 }}>{busy ? "Enregistrement..." : "Enregistrer la source"}</button>
         <small style={{ color: "#667788" }}>La source sera enregistrée inactive, en validation manuelle. Aucun contenu ne sera récupéré ni publié à ce stade.</small>
       </form>
-      <h2 style={{ fontSize: 20 }}>Sources enregistrées ({sources.length})</h2>
+      <h2 style={{ fontSize: 20 }}>Sources enregistrées ({sources.length})</h2>\n      <button disabled={collecting} onClick={() => void collectReliefWeb()} style={{ margin: "10px 0 16px", background: "#123c5a", color: "white", border: 0, borderRadius: 8, padding: "11px 15px", fontWeight: 700 }}>{collecting ? "Récupération en cours..." : "Récupérer les annonces ReliefWeb (validation manuelle)"}</button>
       <div style={{ display: "grid", gap: 12 }}>
         {sources.map(source => <article key={source.id} style={{ border: "1px solid #dce4ea", borderRadius: 12, padding: 15 }}>
           <b>{source.name}</b>
