@@ -89,7 +89,7 @@ export async function POST(request: Request) {
     if (!title || !organization || !location || !description || !categories.includes(category) || !["https:", "http:"].includes(parsedUrl.protocol)) {
       return NextResponse.json({ error: "Complétez le titre, l'organisation, la catégorie, le lieu au Mali, la description et le lien officiel avant publication." }, { status: 400 });
     }
-    if (deadline && !/^\\d{4}-\\d{2}-\\d{2}$/.test(String(deadline))) {
+    if (deadline && !/^\d{4}-\d{2}-\d{2}$/.test(String(deadline))) {
       return NextResponse.json({ error: "La date limite est invalide." }, { status: 400 });
     }
 
