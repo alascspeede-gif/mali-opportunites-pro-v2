@@ -72,8 +72,7 @@ export async function PATCH(request: Request) {
     else if (body.action === "activate_review") {
       update.is_active = true; update.publication_mode = "review";
     } else if (body.action === "activate_auto") {
-      if (!current.terms_reviewed_at) return NextResponse.json({ error: "Confirmez d'abord que les conditions de réutilisation autorisent l'import." }, { status: 409 });
-      update.is_active = true; update.publication_mode = "auto";
+      return NextResponse.json({ error: "La publication automatique sera activée uniquement après les tests du collecteur et la validation des droits." }, { status: 409 });
     } else return NextResponse.json({ error: "Action non reconnue." }, { status: 400 });
 
     const { error } = await access.db.from("ingestion_sources").update(update).eq("id", body.id);
