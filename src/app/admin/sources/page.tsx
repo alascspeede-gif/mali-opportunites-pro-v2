@@ -70,7 +70,6 @@ export default function AdminSourcesPage() {
     const labels: Record<string, string> = {
       confirm_terms: "Confirmer que tu as vérifié les conditions officielles de réutilisation de cette source ?",
       activate_review: "Activer cette source en mode validation manuelle ?",
-      activate_auto: "Activer la publication automatique ? Cette option exige une autorisation vérifiée.",
       deactivate: "Désactiver cette source ?",
     };
     if (!window.confirm(labels[actionName] || "Confirmer cette action ?")) return;
@@ -117,7 +116,6 @@ export default function AdminSourcesPage() {
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             {!source.terms_reviewed_at && <button disabled={busy} onClick={() => void action(source.id, "confirm_terms")} style={{ padding: "9px 11px" }}>Confirmer les conditions vérifiées</button>}
             {!source.is_active && <button disabled={busy} onClick={() => void action(source.id, "activate_review")} style={{ padding: "9px 11px" }}>Activer en validation manuelle</button>}
-            {source.is_active && source.publication_mode !== "auto" && source.terms_reviewed_at && <button disabled={busy} onClick={() => void action(source.id, "activate_auto")} style={{ padding: "9px 11px" }}>Autoriser le mode automatique</button>}
             {source.is_active && <button disabled={busy} onClick={() => void action(source.id, "deactivate")} style={{ padding: "9px 11px", color: "#9b3030" }}>Désactiver</button>}
           </div>
         </article>)}
