@@ -108,22 +108,29 @@ export default function Home() {
     e.preventDefault();
     if (!supabase) { setNotice("La connexion Supabase n'est pas configurée."); return; }
     setAuthBusy(true);
-    const result = authMode === "login"
-      ? await supabase.auth.signInWithPassword({email:authEmail,password:authPassword})
-      : await supabase.auth.signUp({email:authEmail,password:authPassword,options:{data:{full_name:fullName, phone}}});
-    setAuthBusy(false);
-    if (result.error) setNotice(result.error.message);
-    else if (authMode === "signup" && !result.data.session) {
-      setNotice("Compte créé. Consultez votre boîte e-mail pour confirmer votre adresse.");
-      setShowLogin(false);
-    } else {
-      setUserEmail(result.data.user?.email ?? authEmail);
-      if (result.data.user) {
-        const { data: saved } = await supabase.from("favorites").select("opportunity_id");
-        setFavorites((saved ?? []).map((item) => item.opportunity_id));
+    setNotice("");
+    try {
+      const result = authMode === "login"
+        ? await supabase.auth.signInWithPassword({email:authEmail,password:authPassword})
+        : await supabase.auth.signUp({email:authEmail,password:authPassword,options:{data:{full_name:fullName, phone}}});
+      if (result.error) {
+        setNotice(result.error.message);
+      } else if (authMode === "signup" && !result.data.session) {
+        setNotice("Compte créé. Consultez votre boîte e-mail pour confirmer votre adresse, puis connectez-vous.");
+        setAuthMode("login");
+      } else {
+        setUserEmail(result.data.user?.email ?? authEmail);
+        if (result.data.user) {
+          const { data: saved, error: favoritesError } = await supabase.from("favorites").select("opportunity_id");
+          if (!favoritesError) setFavorites((saved ?? []).map((item) => item.opportunity_id));
+        }
+        setShowLogin(false);
+        setNotice("Connexion réussie.");
       }
-      setShowLogin(false);
-      setNotice("Connexion réussie.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "La connexion n'a pas abouti. Vérifiez votre réseau et réessayez.");
+    } finally {
+      setAuthBusy(false);
     }
   }
 
