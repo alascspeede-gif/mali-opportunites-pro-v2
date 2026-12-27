@@ -1,23 +1,30 @@
 ## Collecte automatique des annonces (mode mixte)
 
-Le dépôt prépare une collecte en deux circuits :
-- Sources autorisées et dont les conditions de réutilisation ont été vérifiées : mode `auto`, après validation technique (Mali, doublons, dates et URL source).
-- Sources sans flux/API autorisé ou dont les conditions restent à confirmer : mode `review`, avec approbation manuelle avant publication.
+Le projet prépare une collecte en deux circuits :
+- Sources autorisées et dont les conditions de réutilisation ont été vérifiées : mode automatique envisagé, après contrôles techniques (Mali, doublons, dates et URL source).
+- Sources sans flux/API autorisé ou dont les conditions restent à confirmer : validation manuelle avant publication.
 
-La migration additive `supabase/migrations/20261227_mixed_ingestion.sql` crée le registre des sources (`ingestion_sources`) et la file d'examen (`ingestion_candidates`). Elle ne modifie ni ne supprime les annonces existantes. Les deux tables ont RLS activé sans accès direct navigateur.
+### Éléments développés
+
+- Migration additive `supabase/migrations/20261227_mixed_ingestion.sql` : registre des sources (`ingestion_sources`) et file de validation (`ingestion_candidates`). Elle ne modifie ni ne supprime les annonces existantes.
+- API serveur réservée aux administrateurs pour consulter, rejeter ou publier les annonces candidates.
+- Page d'administration des annonces importées : `/admin/imports`.
+- API et page de gestion des sources : `/api/admin/ingestion/sources` et `/admin/sources`.
+- Les sources ajoutées sont inactives et en validation manuelle par défaut. Le mode automatique exige une confirmation explicite des conditions d'utilisation.
+- L'approbation publie uniquement avec `country_code = 'ML'` et conserve le lien original.
 
 ### État des connecteurs
 
-- ReliefWeb : connecteur envisageable via l'API officielle, mais l'accès et les conditions d'utilisation/appname doivent être validés avant activation.
-- Yabara / Mali Emploi / Malibaara : aucune API ou flux public réutilisable n'est confirmé dans ce dépôt. Ils restent en validation manuelle jusqu'à accord ou documentation officielle.
-- Aucune source n'est activée par défaut. Aucun contenu n'est aspiré ou publié par cette migration.
+- ReliefWeb : connecteur envisageable via l'API officielle, mais l'accès/appname et les conditions d'utilisation doivent être validés avant toute récupération.
+- Yabara / Mali Emploi / Malibaara : aucune API ou flux public réutilisable n'est confirmé dans ce dépôt. Les garder en validation manuelle jusqu'à autorisation ou documentation officielle.
+- Aucune source n'est préconfigurée ou activée. Aucun collecteur externe ni publication automatique n'est actuellement actif.
 
-### Prochaines étapes techniques
+### Étapes restantes
 
-1. Appliquer la migration additive dans Supabase SQL Editor.
-2. Obtenir/valider l'accès officiel aux API ou flux des sources retenues.
-3. Ajouter le collecteur serveur protégé, la déduplication et le filtre strict Mali.
-4. Ajouter l'écran admin de validation des annonces candidates.
-5. Configurer une exécution planifiée compatible avec le forfait Vercel et tester avant toute activation.
+1. Développer les connecteurs serveur pour chaque API/flux autorisé, avec protection contre les URL non fiables, limites de taille/temps, déduplication et filtrage strict Mali.
+2. Ajouter des tests de parsing et de classification des annonces.
+3. Tester en mode validation manuelle sur des flux autorisés.
+4. N'activer l'auto-publication qu'après contrôle des droits et tests de qualité.
+5. Configurer l'exécution planifiée compatible avec le forfait Vercel.
 
 Ne jamais placer une clé serveur dans une variable `NEXT_PUBLIC_*`.
