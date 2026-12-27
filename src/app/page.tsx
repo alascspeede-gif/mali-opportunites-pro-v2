@@ -44,6 +44,7 @@ export default function Home() {
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
   const [authBusy, setAuthBusy] = useState(false);
+  const [authMessage, setAuthMessage] = useState("");
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<string>("Tout");
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -106,24 +107,32 @@ export default function Home() {
 
   async function submitAuth(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!supabase) { setNotice("La connexion Supabase n'est pas configurée."); return; }
+    setAuthMessage("");
+    if (!supabase) { setAuthMessage("La connexion Supabase n'est pas configurée."); return; }
     setAuthBusy(true);
-    const result = authMode === "login"
-      ? await supabase.auth.signInWithPassword({email:authEmail,password:authPassword})
-      : await supabase.auth.signUp({email:authEmail,password:authPassword,options:{data:{full_name:fullName, phone}}});
-    setAuthBusy(false);
-    if (result.error) setNotice(result.error.message);
-    else if (authMode === "signup" && !result.data.session) {
-      setNotice("Compte créé. Consultez votre boîte e-mail pour confirmer votre adresse.");
-      setShowLogin(false);
-    } else {
-      setUserEmail(result.data.user?.email ?? authEmail);
+    try {
+      const result = authMode === "login"
+        ? await supabase.auth.signInWithPassword({email:authEmail.trim(),password:authPassword})
+        : await supabase.auth.signUp({email:authEmail.trim(),password:authPassword,options:{data:{full_name:fullName, phone}}});
+      if (result.error) {
+        setAuthMessage(result.error.message);
+        return;
+      }
+      if (authMode === "signup" && !result.data.session) {
+        setAuthMessage("Compte créé. Confirmez votre adresse e-mail depuis le message reçu, puis revenez vous connecter.");
+        return;
+      }
+      setUserEmail(result.data.user?.email ?? authEmail.trim());
       if (result.data.user) {
-        const { data: saved } = await supabase.from("favorites").select("opportunity_id");
-        setFavorites((saved ?? []).map((item) => item.opportunity_id));
+        const { data: saved, error: favoritesError } = await supabase.from("favorites").select("opportunity_id");
+        if (!favoritesError) setFavorites((saved ?? []).map((item) => item.opportunity_id));
       }
       setShowLogin(false);
       setNotice("Connexion réussie.");
+    } catch (error) {
+      setAuthMessage(error instanceof Error ? error.message : "La connexion a échoué. Vérifiez votre réseau puis réessayez.");
+    } finally {
+      setAuthBusy(false);
     }
   }
 
@@ -569,6 +578,7 @@ export default function Home() {
 
             <div className="eyebrow">ESPACE MEMBRE</div>
             <h2>{authMode === "login" ? "Bienvenue" : "Créer un compte"}</h2>
+            {authMessage && <p className="auth-message" role="alert">{authMessage}</p>}
             <form onSubmit={submitAuth} className="auth-form">
               {authMode === "signup" && <><label>Nom complet<input required value={fullName} onChange={(e)=>setFullName(e.target.value)} /></label><label>Téléphone<input type="tel" required value={phone} onChange={(e)=>setPhone(e.target.value)} placeholder="+223..." /></label></>}
               <label>Adresse e-mail<input type="email" required value={authEmail} onChange={(e)=>setAuthEmail(e.target.value)} /></label>
