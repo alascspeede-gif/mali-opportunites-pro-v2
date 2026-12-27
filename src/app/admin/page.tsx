@@ -75,6 +75,7 @@ export default function AdminPage() {
       <h1 style={{ fontSize: 28, margin: "18px 0 6px" }}>Administration des annonces</h1>
       <p style={{ color: "#667788", marginTop: 0 }}>Publiez uniquement des opportunités vérifiées avec leur source officielle.</p>
       <p><a href="/admin/imports" style={{ color: "#176b9a", fontWeight: 700 }}>Consulter les annonces importées à vérifier →</a></p>
+      <p><a href="/admin/sources" style={{ color: "#176b9a", fontWeight: 700 }}>Gérer les sources d’annonces →</a></p>
       {message && <p role="status" style={{ background: "#f1f5f8", padding: 12, borderRadius: 8 }}>{message}</p>}
       <form onSubmit={save} style={{ display: "grid", gap: 14, background: "#f7f9fb", padding: 20, borderRadius: 14, margin: "22px 0" }}>
         <h2 style={{ margin: 0, fontSize: 19 }}>{editingId ? "Modifier une annonce" : "Publier une annonce"}</h2>
