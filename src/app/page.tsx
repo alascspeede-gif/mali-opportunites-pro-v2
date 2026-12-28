@@ -108,12 +108,20 @@ export default function Home() {
   async function submitAuth(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setAuthMessage("");
-    if (!supabase) { setAuthMessage("La connexion Supabase n'est pas configurée."); return; }
+    if (!supabase) {
+      setAuthMessage("La connexion Supabase n'est pas configurée.");
+      return;
+    }
     setAuthBusy(true);
     try {
       const result = authMode === "login"
-        ? await supabase.auth.signInWithPassword({email:authEmail.trim(),password:authPassword})
-        : await supabase.auth.signUp({email:authEmail.trim(),password:authPassword,options:{data:{full_name:fullName, phone}}});
+        ? await supabase.auth.signInWithPassword({ email: authEmail.trim(), password: authPassword })
+        : await supabase.auth.signUp({
+            email: authEmail.trim(),
+            password: authPassword,
+            options: { data: { full_name: fullName, phone } },
+          });
+
       if (result.error) {
         setAuthMessage(result.error.message || "Supabase a refusé la connexion.");
         return;
@@ -127,14 +135,7 @@ export default function Home() {
         return;
       }
 
-      // Force a full reload after confirmed authentication so the UI and
-      // the persisted Supabase session are synchronized on mobile browsers.
       window.location.assign("/");
-    } catch (error) {
-            console.error("Favorites request failed after login:", error);
-          }
-        })();
-      }
     } catch (error) {
       setAuthMessage(error instanceof Error ? error.message : "La connexion a échoué. Vérifiez votre réseau puis réessayez.");
     } finally {
