@@ -123,7 +123,12 @@ export default function Home() {
           });
 
       if (result.error) {
-        setAuthMessage(result.error.message || "Supabase a refusé la connexion.");
+        const message = result.error.message || "Supabase a refusé la connexion.";
+        setAuthMessage(
+          message === "Invalid login credentials"
+            ? "Adresse e-mail ou mot de passe incorrect. Utilisez « Mot de passe oublié ? » pour créer un nouveau mot de passe."
+            : message
+        );
         return;
       }
       if (!result.data.session || !result.data.user) {
