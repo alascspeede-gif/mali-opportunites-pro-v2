@@ -122,13 +122,20 @@ export default function Home() {
         setAuthMessage("Compte créé. Confirmez votre adresse e-mail depuis le message reçu, puis revenez vous connecter.");
         return;
       }
+      // Close the login modal as soon as Supabase confirms authentication.
+      // Loading favorites is secondary and must not block a successful login.
       setUserEmail(result.data.user?.email ?? authEmail.trim());
-      if (result.data.user) {
-        const { data: saved, error: favoritesError } = await supabase.from("favorites").select("opportunity_id");
-        if (!favoritesError) setFavorites((saved ?? []).map((item) => item.opportunity_id));
-      }
       setShowLogin(false);
       setNotice("Connexion réussie.");
+
+      if (result.data.user) {
+        void supabase.from("favorites").select("opportunity_id")
+          .then(({ data: saved, error: favoritesError }) => {
+            if (!favoritesError) setFavorites((saved ?? []).map((item) => item.opportunity_id));
+            else console.error("Favorites could not be loaded after login:", favoritesError);
+          })
+          .catch((error) => console.error("Favorites request failed after login:", error));
+      }
     } catch (error) {
       setAuthMessage(error instanceof Error ? error.message : "La connexion a échoué. Vérifiez votre réseau puis réessayez.");
     } finally {
