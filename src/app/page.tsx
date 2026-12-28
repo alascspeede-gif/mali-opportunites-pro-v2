@@ -115,26 +115,22 @@ export default function Home() {
         ? await supabase.auth.signInWithPassword({email:authEmail.trim(),password:authPassword})
         : await supabase.auth.signUp({email:authEmail.trim(),password:authPassword,options:{data:{full_name:fullName, phone}}});
       if (result.error) {
-        setAuthMessage(result.error.message);
+        setAuthMessage(result.error.message || "Supabase a refusé la connexion.");
         return;
       }
-      if (authMode === "signup" && !result.data.session) {
-        setAuthMessage("Compte créé. Confirmez votre adresse e-mail depuis le message reçu, puis revenez vous connecter.");
+      if (!result.data.session || !result.data.user) {
+        setAuthMessage(
+          authMode === "signup"
+            ? "Compte créé, mais aucune session n'a été ouverte. Vérifiez votre e-mail puis connectez-vous."
+            : "Supabase n'a pas confirmé la session. Vérifiez l'adresse et le mot de passe, puis réessayez."
+        );
         return;
       }
-      // Close the login modal as soon as Supabase confirms authentication.
-      // Loading favorites is secondary and must not block a successful login.
-      setUserEmail(result.data.user?.email ?? authEmail.trim());
-      setShowLogin(false);
-      setNotice("Connexion réussie.");
 
-      if (result.data.user) {
-        void (async () => {
-          try {
-            const { data: saved, error: favoritesError } = await supabase.from("favorites").select("opportunity_id");
-            if (!favoritesError) setFavorites((saved ?? []).map((item) => item.opportunity_id));
-            else console.error("Favorites could not be loaded after login:", favoritesError);
-          } catch (error) {
+      // Force a full reload after confirmed authentication so the UI and
+      // the persisted Supabase session are synchronized on mobile browsers.
+      window.location.assign("/");
+    } catch (error) {
             console.error("Favorites request failed after login:", error);
           }
         })();
