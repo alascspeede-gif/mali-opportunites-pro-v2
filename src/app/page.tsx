@@ -129,12 +129,15 @@ export default function Home() {
       setNotice("Connexion réussie.");
 
       if (result.data.user) {
-        void supabase.from("favorites").select("opportunity_id")
-          .then(({ data: saved, error: favoritesError }) => {
+        void (async () => {
+          try {
+            const { data: saved, error: favoritesError } = await supabase.from("favorites").select("opportunity_id");
             if (!favoritesError) setFavorites((saved ?? []).map((item) => item.opportunity_id));
             else console.error("Favorites could not be loaded after login:", favoritesError);
-          })
-          .catch((error) => console.error("Favorites request failed after login:", error));
+          } catch (error) {
+            console.error("Favorites request failed after login:", error);
+          }
+        })();
       }
     } catch (error) {
       setAuthMessage(error instanceof Error ? error.message : "La connexion a échoué. Vérifiez votre réseau puis réessayez.");
