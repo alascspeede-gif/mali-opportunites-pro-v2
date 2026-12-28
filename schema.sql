@@ -178,3 +178,8 @@ where unsubscribed_at is null;
 -- Prevent members from changing their own role to admin through the profile update policy.
 revoke update on table public.profiles from authenticated;
 grant update (full_name, phone, country_code) on table public.profiles to authenticated;
+
+-- Required SQL privileges for public opportunity listings.
+-- RLS still restricts rows to published opportunities only.
+grant usage on schema public to anon, authenticated;
+grant select on table public.opportunities to anon, authenticated;
