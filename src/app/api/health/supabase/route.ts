@@ -12,10 +12,8 @@ export async function GET() {
   const headers = { apikey: key, Authorization: `Bearer ${key}` };
   const check = async (path: string) => {
     try {
-      const response = await fetch(`${url.replace(/\\/$/, "")}${path}`, {
-        headers,
-        cache: "no-store",
-      });
+      const baseUrl = url.endsWith("/") ? url.slice(0, -1) : url;
+      const response = await fetch(`${baseUrl}${path}`, { headers, cache: "no-store" });
       let code: string | null = null;
       if (!response.ok) {
         try {
