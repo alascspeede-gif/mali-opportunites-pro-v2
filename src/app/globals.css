@@ -12,3 +12,5 @@
 
 .newsletter-consent{display:flex;align-items:flex-start;gap:8px;color:#dce6ed;font-size:11px;line-height:1.5;margin-top:12px}
 .newsletter-consent input{margin-top:2px;accent-color:#e2ad4d}
+
+.auth-message{margin:12px 0!important;padding:11px 13px;border:1px solid #f2c4bd;border-radius:8px;background:#fff4f1;color:#9f3024!important;font-size:13px!important;line-height:1.5!important}
