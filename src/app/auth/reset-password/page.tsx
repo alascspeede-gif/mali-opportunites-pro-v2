@@ -1,24 +1,79 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { createClient } from "../../../../supabase";
 
 export default function ResetPasswordPage() {
-  const supabase = createClient();
+  const supabase = useMemo(() => createClient(), []);
   const [password, setPassword] = useState("");
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState("Vérification du lien de réinitialisation...");
   const [busy, setBusy] = useState(false);
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+
+    async function prepareRecoverySession() {
+      if (!supabase) {
+        if (active) setMessage("Supabase n'est pas configuré. Réessayez plus tard.");
+        return;
+      }
+
+      try {
+        const url = new URL(window.location.href);
+        const code = url.searchParams.get("code");
+
+        if (code) {
+          const { error } = await supabase.auth.exchangeCodeForSession(code);
+          if (error) throw error;
+        }
+
+        const { data, error } = await supabase.auth.getSession();
+        if (error) throw error;
+
+        if (!active) return;
+        if (data.session) {
+          setReady(true);
+          setMessage("Lien vérifié. Choisissez votre nouveau mot de passe.");
+        } else {
+          setReady(false);
+          setMessage("Lien invalide ou expiré. Retournez à l'accueil et demandez un nouveau lien « Mot de passe oublié ? ».");
+        }
+      } catch (error) {
+        if (!active) return;
+        setReady(false);
+        setMessage(error instanceof Error
+          ? `Impossible de vérifier le lien : ${error.message}`
+          : "Impossible de vérifier le lien. Demandez un nouveau lien de réinitialisation.");
+      }
+    }
+
+    void prepareRecoverySession();
+    return () => { active = false; };
+  }, [supabase]);
 
   async function updatePassword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!supabase) { setMessage("Supabase n'est pas configuré."); return; }
+    if (!supabase || !ready) {
+      setMessage("Le lien de réinitialisation n'est pas valide. Demandez un nouveau lien.");
+      return;
+    }
+    if (password.length < 8) {
+      setMessage("Choisissez un mot de passe d'au moins 8 caractères.");
+      return;
+    }
+
     setBusy(true);
-    const { error } = await supabase.auth.updateUser({ password });
-    setBusy(false);
-    if (error) setMessage(error.message);
-    else {
-      setMessage("Votre mot de passe a été modifié. Redirection...");
-      window.setTimeout(() => { window.location.href = "/"; }, 1200);
+    try {
+      const { error } = await supabase.auth.updateUser({ password });
+      if (error) throw error;
+      setMessage("Votre mot de passe a été modifié. Vous pouvez maintenant vous connecter.");
+      setReady(false);
+      window.setTimeout(() => { window.location.href = "/"; }, 1800);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "La modification du mot de passe a échoué.");
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -26,13 +81,15 @@ export default function ResetPasswordPage() {
     <main style={{ maxWidth: 440, margin: "12vh auto", padding: 24, fontFamily: "Arial, sans-serif", color: "#17324a" }}>
       <a href="/" style={{ color: "#176b9a" }}>← Retour au site</a>
       <h1>Créer un nouveau mot de passe</h1>
-      <form onSubmit={updatePassword} style={{ display: "grid", gap: 14 }}>
-        <label style={{ display: "grid", gap: 8 }}>Nouveau mot de passe
-          <input type="password" minLength={6} required value={password} onChange={(event) => setPassword(event.target.value)} style={{ padding: 12, border: "1px solid #ccd5dd", borderRadius: 8 }} />
-        </label>
-        <button disabled={busy} style={{ padding: 12, background: "#123c5a", color: "white", border: 0, borderRadius: 8 }}>{busy ? "Enregistrement..." : "Modifier le mot de passe"}</button>
-      </form>
-      {message && <p role="status">{message}</p>}
+      <p role="status">{message}</p>
+      {ready && (
+        <form onSubmit={updatePassword} style={{ display: "grid", gap: 14 }}>
+          <label style={{ display: "grid", gap: 8 }}>Nouveau mot de passe
+            <input type="password" minLength={8} required autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} style={{ padding: 12, border: "1px solid #ccd5dd", borderRadius: 8 }} />
+          </label>
+          <button disabled={busy} style={{ padding: 12, background: "#123c5a", color: "white", border: 0, borderRadius: 8 }}>{busy ? "Enregistrement..." : "Modifier le mot de passe"}</button>
+        </form>
+      )}
     </main>
   );
 }
