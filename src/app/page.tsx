@@ -18,6 +18,8 @@ import {
   Sparkles,
   Mail,
   CheckCircle2,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 
 import type { Opportunity } from "@/lib/types";
@@ -41,6 +43,7 @@ export default function Home() {
   const [authMode, setAuthMode] = useState<"login" | "signup">("login");
   const [authEmail, setAuthEmail] = useState("");
   const [authPassword, setAuthPassword] = useState("");
+  const [showAuthPassword, setShowAuthPassword] = useState(false);
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
   const [authBusy, setAuthBusy] = useState(false);
@@ -614,7 +617,7 @@ export default function Home() {
             <form onSubmit={submitAuth} className="auth-form">
               {authMode === "signup" && <><label>Nom complet<input required value={fullName} onChange={(e)=>setFullName(e.target.value)} /></label><label>Téléphone<input type="tel" required value={phone} onChange={(e)=>setPhone(e.target.value)} placeholder="+223..." /></label></>}
               <label>Adresse e-mail<input type="email" required value={authEmail} onChange={(e)=>setAuthEmail(e.target.value)} /></label>
-              <label>Mot de passe<input type="password" minLength={6} required value={authPassword} onChange={(e)=>setAuthPassword(e.target.value)} /></label>
+              <label>Mot de passe<div className="password-field"><input type={showAuthPassword ? "text" : "password"} minLength={6} required autoComplete={authMode === "login" ? "current-password" : "new-password"} value={authPassword} onChange={(e)=>setAuthPassword(e.target.value)} /><button type="button" className="password-toggle" aria-label={showAuthPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"} aria-pressed={showAuthPassword} onClick={() => setShowAuthPassword((visible) => !visible)}>{showAuthPassword ? <EyeOff size={18} /> : <Eye size={18} />}</button></div></label>
               <button className="btn btn-primary full" type="submit" disabled={authBusy || !supabase}>{authBusy ? "Patientez..." : authMode === "login" ? "Se connecter" : "Créer mon compte"}</button>
             </form>
             {authMode === "login" && <button type="button" className="text-link" onClick={() => void requestPasswordReset()}>Mot de passe oublié ?</button>}
