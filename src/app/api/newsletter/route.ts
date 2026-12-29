@@ -15,20 +15,16 @@ export async function POST(request: Request) {
     }
 
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    if (!url || !serviceKey) {
+    const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    if (!url || !anonKey) {
       return NextResponse.json({ error: "L'inscription n'est pas encore configurée. Réessayez plus tard." }, { status: 503 });
     }
 
-    const supabase = createClient(url, serviceKey, {
+    // The database function validates and stores the consented address without exposing service-role credentials.
+    const supabase = createClient(url, anonKey, {
       auth: { autoRefreshToken: false, persistSession: false },
     });
-    const { error } = await supabase
-      .from("newsletter_subscribers")
-      .upsert(
-        { email, country_code: "ML", consent_at: new Date().toISOString(), unsubscribed_at: null },
-        { onConflict: "email" }
-      );
+    const { error } = await supabase.rpc("subscribe_newsletter", { p_email: email });
 
     if (error) {
       return NextResponse.json({ error: "Impossible d'enregistrer votre adresse pour le moment." }, { status: 500 });
