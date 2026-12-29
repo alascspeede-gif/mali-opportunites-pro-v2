@@ -23,9 +23,22 @@ export default function ResetPasswordPage() {
 
       try {
         const url = new URL(window.location.href);
+        const tokenHash = url.searchParams.get("token_hash");
         const code = url.searchParams.get("code");
+        const errorDescription = url.searchParams.get("error_description");
 
-        if (code) {
+        if (errorDescription) {
+          throw new Error(decodeURIComponent(errorDescription.replace(/\+/g, " ")));
+        }
+
+        // Support both Supabase email-link formats: token_hash and PKCE authorization code.
+        if (tokenHash) {
+          const { error } = await supabase.auth.verifyOtp({
+            token_hash: tokenHash,
+            type: "recovery",
+          });
+          if (error) throw error;
+        } else if (code) {
           const { error } = await supabase.auth.exchangeCodeForSession(code);
           if (error) throw error;
         }
