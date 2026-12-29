@@ -2,10 +2,12 @@
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { createClient } from "../../../../supabase";
+import { Eye, EyeOff } from "lucide-react";
 
 export default function ResetPasswordPage() {
   const supabase = useMemo(() => createClient(), []);
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [message, setMessage] = useState("Vérification du lien de réinitialisation...");
   const [busy, setBusy] = useState(false);
   const [ready, setReady] = useState(false);
@@ -85,7 +87,7 @@ export default function ResetPasswordPage() {
       {ready && (
         <form onSubmit={updatePassword} style={{ display: "grid", gap: 14 }}>
           <label style={{ display: "grid", gap: 8 }}>Nouveau mot de passe
-            <input type="password" minLength={8} required autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} style={{ padding: 12, border: "1px solid #ccd5dd", borderRadius: 8 }} />
+            <div style={{ position: "relative", display: "flex", alignItems: "center" }}><input type={showPassword ? "text" : "password"} minLength={8} required autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} style={{ width: "100%", padding: 12, paddingRight: 46, border: "1px solid #ccd5dd", borderRadius: 8 }} /><button type="button" aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"} aria-pressed={showPassword} onClick={() => setShowPassword((visible) => !visible)} style={{ position: "absolute", right: 8, border: 0, background: "transparent", padding: 8, cursor: "pointer", color: "#17324a" }}>{showPassword ? <EyeOff size={18} /> : <Eye size={18} />}</button></div>
           </label>
           <button disabled={busy} style={{ padding: 12, background: "#123c5a", color: "white", border: 0, borderRadius: 8 }}>{busy ? "Enregistrement..." : "Modifier le mot de passe"}</button>
         </form>
