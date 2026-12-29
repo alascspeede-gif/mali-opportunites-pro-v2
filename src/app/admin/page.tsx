@@ -44,26 +44,42 @@ export default function AdminPage() {
     e.preventDefault();
     setBusy(true);
     setMessage("");
-    const response = await fetch("/api/admin/opportunities", {
-      method: editingId ? "PATCH" : "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...form, deadline: form.deadline || null, id: editingId }),
-    });
-    const result = await response.json();
-    setBusy(false);
-    if (!response.ok) { setMessage(result.error || "Enregistrement impossible."); return; }
-    setMessage(editingId ? "Annonce mise à jour." : "Annonce publiée.");
-    setForm(emptyForm);
-    setEditingId(null);
-    await load();
+    try {
+      const response = await fetch("/api/admin/opportunities", {
+        method: editingId ? "PATCH" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...form, deadline: form.deadline || null, id: editingId }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setMessage(result.error || "Enregistrement impossible. Vérifiez votre connexion et réessayez.");
+        return;
+      }
+      setMessage(editingId ? "Annonce mise à jour." : "Annonce publiée.");
+      setForm(emptyForm);
+      setEditingId(null);
+      await load();
+    } catch {
+      setMessage("Impossible de joindre le serveur. Vérifiez votre connexion puis réessayez.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function archive(id: string) {
     if (!window.confirm("Archiver cette annonce ? Elle ne sera plus visible du public.")) return;
-    const response = await fetch("/api/admin/opportunities", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, action: "archive" }) });
-    const result = await response.json();
-    if (!response.ok) setMessage(result.error || "Archivage impossible.");
-    else { setMessage("Annonce archivée."); await load(); }
+    try {
+      const response = await fetch("/api/admin/opportunities", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, action: "archive" }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) setMessage(result.error || "Archivage impossible.");
+      else { setMessage("Annonce archivée."); await load(); }
+    } catch {
+      setMessage("Impossible de joindre le serveur. Vérifiez votre connexion puis réessayez.");
+    }
   }
 
   const inputStyle = { width: "100%", padding: "12px", border: "1px solid #d8e0e7", borderRadius: "8px", font: "inherit", boxSizing: "border-box" as const };
