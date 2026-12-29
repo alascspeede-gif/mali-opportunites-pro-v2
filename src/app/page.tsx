@@ -168,11 +168,31 @@ export default function Home() {
   }
 
   async function requestPasswordReset() {
-    if (!supabase || !authEmail) { setNotice("Saisissez d'abord votre adresse e-mail."); return; }
-    const { error } = await supabase.auth.resetPasswordForEmail(authEmail, {
-      redirectTo: window.location.origin + "/auth/reset-password",
-    });
-    setNotice(error ? error.message : "Si cette adresse correspond à un compte, un lien de réinitialisation sera envoyé.");
+    const emailAddress = authEmail.trim();
+    if (!supabase) {
+      setAuthMessage("La connexion Supabase n'est pas configurée.");
+      return;
+    }
+    if (!emailAddress) {
+      setAuthMessage("Saisissez votre adresse e-mail dans le champ ci-dessus, puis réessayez.");
+      return;
+    }
+    setAuthBusy(true);
+    setAuthMessage("Envoi de la demande de réinitialisation...");
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(emailAddress, {
+        redirectTo: window.location.origin + "/auth/reset-password",
+      });
+      setAuthMessage(error
+        ? `Envoi impossible : ${error.message}`
+        : "Demande envoyée. Vérifiez votre boîte de réception et vos courriers indésirables. Si aucun message n'arrive, l'envoi e-mail de Supabase doit être vérifié.");
+    } catch (error) {
+      setAuthMessage(error instanceof Error
+        ? `Erreur réseau : ${error.message}`
+        : "Impossible de contacter le service e-mail. Réessayez.");
+    } finally {
+      setAuthBusy(false);
+    }
   }
 
   return (
