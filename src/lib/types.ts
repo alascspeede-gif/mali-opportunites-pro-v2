@@ -10,4 +10,3 @@ export type Opportunity = {
   is_featured: boolean;
 };
 
-export const demoOpportunities: Opportunity[] = [];

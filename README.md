@@ -48,3 +48,19 @@ Aucune annonce fictive n'est préchargée : la liste reste vide tant que des ann
 - Premium : 2 500 FCFA/mois.
 
 Ces tarifs sont des propositions d'interface, pas des offres activées. Aucun paiement ni renouvellement automatique n'est actuellement opérationnel.
+
+## Reprise après audit (31/12/2026) — phase 1
+
+Corrections apportées sur la branche `phase1-corrections` :
+
+- Le client Supabase navigateur est déplacé de la racine vers `src/lib/supabase/client.ts` (imports via l'alias `@/lib/supabase/client`).
+- Suppression des fichiers morts de la première structure (`globals.css` et `layout.tsx` à la racine) et de la constante `demoOpportunities`.
+- Limitation de débit élémentaire sur `/api/newsletter` (5 demandes par minute et par IP, 1 par minute et par adresse ; à consolider en phase 2 côté base de données).
+- Versionnage de référence de la fonction RPC `subscribe_newsletter` dans `supabase/reference_subscribe_newsletter.sql` (à comparer avec la version en base avant exécution).
+
+Configurations à réaliser depuis les tableaux de bord (elles ne peuvent pas être versionnées) :
+
+1. Supabase > Authentication > Users > alascspeede@gmail.com : réinitialiser le mot de passe administrateur, puis se connecter sur le site et tester `/admin`.
+2. Resend : vérifier le domaine d'envoi (SPF, DKIM), créer une clé API.
+3. Supabase > Authentication > SMTP : configurer Resend (smtp.resend.com, port 465 ou 587, utilisateur `resend`, clé API comme mot de passe), définir l'expéditeur, puis vérifier le plafond `Rate limit email sent` dans Auth > Rate Limits.
+4. Vercel > Project > Settings > Environment Variables : vérifier `NEXT_PUBLIC_SUPABASE_URL` et `NEXT_PUBLIC_SUPABASE_ANON_KEY` (présentes) et ajouter si besoin `SUPABASE_SERVICE_ROLE_KEY` (serveur uniquement, jamais `NEXT_PUBLIC_`).
