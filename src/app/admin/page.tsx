@@ -15,15 +15,18 @@ export default function AdminPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [message, setMessage] = useState("Chargement de l'espace administrateur...");
   const [busy, setBusy] = useState(false);
+  const [authorized, setAuthorized] = useState(false);
 
   const load = useCallback(async () => {
     try {
       const response = await fetch("/api/admin/opportunities", { cache: "no-store" });
       const result = await response.json();
-      if (!response.ok) { setMessage(result.error || "Accès refusé."); return; }
+      if (!response.ok) { setAuthorized(false); setMessage(result.error || "Accès refusé."); return; }
+      setAuthorized(true);
       setItems(result.opportunities ?? []);
       setMessage("");
     } catch {
+      setAuthorized(false);
       setMessage("Impossible de joindre le serveur. Vérifiez votre connexion puis réessayez.");
     }
   }, []);
@@ -91,6 +94,13 @@ export default function AdminPage() {
       <h1 style={{ fontSize: 28, margin: "18px 0 6px" }}>Administration des annonces</h1>
       <p style={{ color: "#667788", marginTop: 0 }}>Publiez uniquement des opportunités vérifiées avec leur source officielle.</p>
       {message && <p role="status" style={{ background: "#f1f5f8", padding: 12, borderRadius: 8 }}>{message}</p>}
+      {!authorized ? (
+        <section style={{ border: "1px solid #d8e0e7", borderRadius: 12, padding: 20, marginTop: 20 }}>
+          <h2 style={{ marginTop: 0, fontSize: 19 }}>Connexion administrateur nécessaire</h2>
+          <p style={{ color: "#667788" }}>Connectez-vous d'abord sur la page d'accueil avec le compte administrateur, puis revenez sur cet espace.</p>
+          <a href="/" style={{ display: "inline-block", background: "#123c5a", color: "white", borderRadius: 8, padding: "12px 18px", textDecoration: "none", fontWeight: 700 }}>Aller à la connexion</a>
+        </section>
+      ) : <>
       <form onSubmit={save} style={{ display: "grid", gap: 14, background: "#f7f9fb", padding: 20, borderRadius: 14, margin: "22px 0" }}>
         <h2 style={{ margin: 0, fontSize: 19 }}>{editingId ? "Modifier une annonce" : "Publier une annonce"}</h2>
         <label style={labelStyle}>Intitulé<input style={inputStyle} required value={form.title} onChange={(e) => change("title", e.target.value)} /></label>
@@ -117,6 +127,7 @@ export default function AdminPage() {
           </div>
         </article>)}
       </div>
+      </>}
     </main>
   );
 }
