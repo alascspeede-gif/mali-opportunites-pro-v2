@@ -1,40 +1,12 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { rateLimit, clientIp } from "@/lib/rate-limit";
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-// ── Limitation de débit élémentaire (défense anti-spam de première ligne) ──
-// Limite volontairement simple : fenêtre glissante en mémoire, par IP et par adresse.
-// Sur Vercel (exécutions serverless), chaque instance garde son propre compteur :
-// cette protection bloque les rafales naïves mais ne remplace pas une limitation
-// persistante (à consolider en phase 2, côté base de données ou via un magasin partagé).
-const WINDOW_MS = 60_000;
+// 5 demandes par minute et par IP, 1 par minute et par adresse e-mail.
 const MAX_PER_IP = 5;
 const MAX_PER_EMAIL = 1;
-const hitsByIp = new Map<string, number[]>();
-const hitsByEmail = new Map<string, number[]>();
-
-function tooManyHits(hits: number[]): number[] {
-  const now = Date.now();
-  return hits.filter((t) => now - t < WINDOW_MS);
-}
-
-function rateLimited(ip: string, email: string): boolean {
-  const ipHits = tooManyHits(hitsByIp.get(ip) ?? []);
-  const emailHits = tooManyHits(hitsByEmail.get(email) ?? []);
-  const limited = ipHits.length >= MAX_PER_IP || emailHits.length >= MAX_PER_EMAIL;
-  if (!limited) {
-    hitsByIp.set(ip, [...ipHits, Date.now()]);
-    hitsByEmail.set(email, [...emailHits, Date.now()]);
-  }
-  return limited;
-}
-
-function clientIp(request: Request): string {
-  const forwarded = request.headers.get("x-forwarded-for");
-  if (forwarded) return forwarded.split(",")[0].trim();
-  return request.headers.get("x-real-ip") ?? "unknown";
-}
 
 export async function POST(request: Request) {
   try {
@@ -46,7 +18,7 @@ export async function POST(request: Request) {
     if (!emailPattern.test(email) || email.length > 254) {
       return NextResponse.json({ error: "Veuillez saisir une adresse e-mail valide." }, { status: 400 });
     }
-    if (rateLimited(clientIp(request), email)) {
+    if (rateLimit(`nl-ip:${clientIp(request)}`, MAX_PER_IP) || rateLimit(`nl-email:${email}`, MAX_PER_EMAIL)) {
       return NextResponse.json({ error: "Trop de demandes. Patientez une minute avant de réessayer." }, { status: 429 });
     }
 

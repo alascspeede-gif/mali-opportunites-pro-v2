@@ -58,9 +58,26 @@ Corrections apportées sur la branche `phase1-corrections` :
 - Limitation de débit élémentaire sur `/api/newsletter` (5 demandes par minute et par IP, 1 par minute et par adresse ; à consolider en phase 2 côté base de données).
 - Versionnage de référence de la fonction RPC `subscribe_newsletter` dans `supabase/reference_subscribe_newsletter.sql` (à comparer avec la version en base avant exécution).
 
+## Finalisation (phase 2) — même jour
+
+Nouvelles fonctionnalités sur la même branche :
+
+- Espace membre `/profil` : identités (nom, téléphone), changement de mot de passe, préférences d'alertes par catégorie, aperçu de l'abonnement.
+- Statistiques de l'espace d'administration : vue d'ensemble (annonces, utilisateurs, newsletter, abonnements) via la fonction SQL `admin_stats`.
+- Désabonnement newsletter : page `/newsletter/desabonnement` + route `/api/newsletter/unsubscribe` (fonction SQL `unsubscribe_newsletter`).
+- Pages légales : `/legal/mentions-legales`, `/legal/confidentialite`, `/legal/cgv`.
+- Page contact `/contact` (remplace « Contact bientôt disponible »).
+- Limitation de débit factorisée dans `src/lib/rate-limit.ts` (utilisée par les routes newsletter).
+- Navigation : lien « Mon profil » pour les membres connectés ; pied de page avec Contact, pages légales et désabonnement.
+
+Migration SQL obligatoire : exécuter `supabase/migrations/phase2_finalisation.sql` dans Supabase > SQL Editor après application du patch (installe `unsubscribe_newsletter`, `admin_stats` et réaffirme les politiques des préférences d'alertes).
+
+À compléter avant la mise en production commerciale : renseigner la raison sociale dans `/legal/mentions-legales`, remplacer l'e-mail de contact par une adresse dédiée au domaine, activer le paiement (compte marchand) et le plan Vercel Pro.
+
 Configurations à réaliser depuis les tableaux de bord (elles ne peuvent pas être versionnées) :
 
 1. Supabase > Authentication > Users > alascspeede@gmail.com : réinitialiser le mot de passe administrateur, puis se connecter sur le site et tester `/admin`.
 2. Resend : vérifier le domaine d'envoi (SPF, DKIM), créer une clé API.
 3. Supabase > Authentication > SMTP : configurer Resend (smtp.resend.com, port 465 ou 587, utilisateur `resend`, clé API comme mot de passe), définir l'expéditeur, puis vérifier le plafond `Rate limit email sent` dans Auth > Rate Limits.
 4. Vercel > Project > Settings > Environment Variables : vérifier `NEXT_PUBLIC_SUPABASE_URL` et `NEXT_PUBLIC_SUPABASE_ANON_KEY` (présentes) et ajouter si besoin `SUPABASE_SERVICE_ROLE_KEY` (serveur uniquement, jamais `NEXT_PUBLIC_`).
+5. Supabase > SQL Editor : exécuter `supabase/migrations/phase2_finalisation.sql` (idempotente).

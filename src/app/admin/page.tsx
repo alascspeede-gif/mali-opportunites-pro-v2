@@ -16,6 +16,29 @@ export default function AdminPage() {
   const [message, setMessage] = useState("Chargement de l'espace administrateur...");
   const [busy, setBusy] = useState(false);
   const [authorized, setAuthorized] = useState(false);
+  const [stats, setStats] = useState<Record<string, number> | null>(null);
+
+  const STATS_LABELS: Record<string, string> = {
+    opportunites_publiees: "Annonces publiées",
+    opportunites_brouillons: "Brouillons",
+    opportunites_archivees: "Annonces archivées",
+    opportunites_expirees: "Expirées",
+    profils: "Comptes utilisateurs",
+    newsletter_actifs: "Abonnés newsletter (actifs)",
+    newsletter_total: "Abonnés newsletter (total)",
+    abonnements_actifs: "Abonnements actifs",
+    abonnements_en_attente: "Abonnements en attente",
+  };
+
+  const loadStats = useCallback(async () => {
+    try {
+      const response = await fetch("/api/admin/stats", { cache: "no-store" });
+      const result = await response.json();
+      setStats(response.ok && result.stats ? result.stats : null);
+    } catch {
+      setStats(null);
+    }
+  }, []);
 
   const load = useCallback(async () => {
     try {
@@ -25,11 +48,12 @@ export default function AdminPage() {
       setAuthorized(true);
       setItems(result.opportunities ?? []);
       setMessage("");
+      void loadStats();
     } catch {
       setAuthorized(false);
       setMessage("Impossible de joindre le serveur. Vérifiez votre connexion puis réessayez.");
     }
-  }, []);
+  }, [loadStats]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -101,6 +125,19 @@ export default function AdminPage() {
           <a href="/" style={{ display: "inline-block", background: "#123c5a", color: "white", borderRadius: 8, padding: "12px 18px", textDecoration: "none", fontWeight: 700 }}>Aller à la connexion</a>
         </section>
       ) : <>
+      {stats && (
+        <section style={{ border: "1px solid #d8e0e7", borderRadius: 12, padding: 18, marginTop: 18 }}>
+          <h2 style={{ margin: "0 0 12px", fontSize: 19 }}>Vue d'ensemble</h2>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 12 }}>
+            {Object.entries(STATS_LABELS).map(([key, label]) => (
+              <div key={key} style={{ background: "#f7f9fb", borderRadius: 10, padding: "12px 14px" }}>
+                <b style={{ fontSize: 22 }}>{typeof stats[key] === "number" ? stats[key] : 0}</b>
+                <div style={{ color: "#667788", fontSize: 13 }}>{label}</div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
       <form onSubmit={save} style={{ display: "grid", gap: 14, background: "#f7f9fb", padding: 20, borderRadius: 14, margin: "22px 0" }}>
         <h2 style={{ margin: 0, fontSize: 19 }}>{editingId ? "Modifier une annonce" : "Publier une annonce"}</h2>
         <label style={labelStyle}>Intitulé<input style={inputStyle} required value={form.title} onChange={(e) => change("title", e.target.value)} /></label>

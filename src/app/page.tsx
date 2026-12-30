@@ -218,6 +218,7 @@ export default function Home() {
           <a href="#abonnements" onClick={() => setMobileOpen(false)}>
             Abonnements
           </a>
+          {userEmail && <a href="/profil" onClick={() => setMobileOpen(false)}>Mon profil</a>}
           {userEmail ? <button className="btn btn-outline nav-login" onClick={signOut}>Déconnexion</button> : <button className="btn btn-outline nav-login" onClick={() => {setAuthMode("login");setShowLogin(true);}}>Connexion</button>}
         </nav>
 
@@ -588,7 +589,17 @@ export default function Home() {
           Tous droits réservés.
         </span>
 
-        <span>Contact bientôt disponible</span>
+        <span>
+          <a href="/contact" style={{ color: "inherit" }}>Contact</a>
+          {" · "}
+          <a href="/legal/mentions-legales" style={{ color: "inherit" }}>Mentions légales</a>
+          {" · "}
+          <a href="/legal/confidentialite" style={{ color: "inherit" }}>Confidentialité</a>
+          {" · "}
+          <a href="/legal/cgv" style={{ color: "inherit" }}>Conditions générales</a>
+          {" · "}
+          <a href="/newsletter/desabonnement" style={{ color: "inherit" }}>Désabonnement newsletter</a>
+        </span>
       </footer>
 
       {notice && (
