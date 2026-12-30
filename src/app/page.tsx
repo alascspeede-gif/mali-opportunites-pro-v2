@@ -164,6 +164,31 @@ export default function Home() {
     }
   }
 
+  async function choosePlan(plan: "essentiel" | "premium") {
+    if (!supabase || !userEmail) {
+      setNotice("Créez un compte ou connectez-vous pour souscrire un abonnement.");
+      setAuthMode("login");
+      setShowLogin(true);
+      return;
+    }
+    setNotice("Préparation du paiement Mobile Money…");
+    try {
+      const response = await fetch("/api/subscriptions/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ plan }),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.payment_url) {
+        setNotice(result.error || "Paiement impossible pour le moment. Réessayez plus tard.");
+        return;
+      }
+      window.location.assign(result.payment_url as string);
+    } catch {
+      setNotice("Impossible de joindre le serveur. Vérifiez votre connexion puis réessayez.");
+    }
+  }
+
   async function signOut() {
     if (!supabase) return;
     const {error}=await supabase.auth.signOut();
@@ -492,11 +517,7 @@ export default function Home() {
             </ul>
             <button
               className="btn btn-outline full"
-              onClick={() =>
-                setNotice(
-                  "Les abonnements seront activés après configuration du paiement."
-                )
-              }
+              onClick={() => void choosePlan("essentiel")}
             >
               Choisir Essentiel
             </button>
@@ -519,11 +540,7 @@ export default function Home() {
             </ul>
             <button
               className="btn btn-primary full"
-              onClick={() =>
-                setNotice(
-                  "Les abonnements seront activés après configuration du paiement."
-                )
-              }
+              onClick={() => void choosePlan("premium")}
             >
               Choisir Premium
             </button>
@@ -531,8 +548,10 @@ export default function Home() {
         </div>
 
         <p className="pricing-note">
-          Aucun paiement n'est collecté dans cette version de démonstration.
-          Les tarifs et avantages seront confirmés avant l'ouverture commerciale.
+          Le paiement par Mobile Money (Orange Money et solutions maliennes) sera encaissé
+          dès l'activation du compte marchand du projet. Chaque paiement est vérifié côté
+          serveur auprès du prestataire avant activation ; aucun encaissement n'a lieu avant
+          cette activation.
         </p>
       </section>
 

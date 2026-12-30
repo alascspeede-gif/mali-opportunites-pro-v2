@@ -46,6 +46,25 @@ export default function ProfilePage() {
       setUserId(user.id);
       setStatus("");
 
+      // Retour du prestataire de paiement : vérifier la transaction côté serveur.
+      // (Le paramètre d'URL n'est jamais cru sur parole : seul le prestataire fait foi.)
+      const params = new URLSearchParams(window.location.search);
+      const transaction = params.get("transaction");
+      if (params.get("paiement") === "retour" && transaction) {
+        setStatus("Vérification de votre paiement en cours…");
+        try {
+          const response = await fetch("/api/subscriptions/verify", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ transaction_id: transaction }),
+          });
+          const result = await response.json();
+          setStatus(result.error || result.message || "Vérification terminée.");
+        } catch {
+          setStatus("Vérification du paiement impossible pour le moment. Réessayez depuis votre profil.");
+        }
+      }
+
       const { data: profile } = await supabase.from("profiles").select("full_name,phone").eq("id", user.id).single();
       if (active && profile) { setFullName(profile.full_name ?? ""); setPhone(profile.phone ?? ""); }
 

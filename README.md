@@ -58,6 +58,25 @@ Corrections apportées sur la branche `phase1-corrections` :
 - Limitation de débit élémentaire sur `/api/newsletter` (5 demandes par minute et par IP, 1 par minute et par adresse ; à consolider en phase 2 côté base de données).
 - Versionnage de référence de la fonction RPC `subscribe_newsletter` dans `supabase/reference_subscribe_newsletter.sql` (à comparer avec la version en base avant exécution).
 
+## Paiement Mobile Money (phase 3, prêt à l'activation)
+
+Intégration CinetPay complète dans le code, désactivée tant que les clés marchand
+ne sont pas configurées (le même principe que le reste du projet : rien n'est
+encaissé avant autorisation explicite) :
+
+- `POST /api/subscriptions/checkout` : enregistre la commande (pending) et crée
+  le paiement (essentiel 1500 FCFA, premium 2500 FCFA).
+- `POST /api/subscriptions/verify` : vérifie la transaction auprès du prestataire
+  au retour du membre (le retour navigateur n'est jamais une preuve).
+- `POST|GET /api/subscriptions/webhook` : notification serveur CinetPay ; même
+  vérification, activation uniquement sur paiement complété du montant exact.
+- `src/lib/cinetpay.ts` et `src/lib/subscriptions.ts` : client prestataire et
+  activation (abonnement actif 30 jours, renouvellement par nouveau paiement).
+
+Activation : compte marchand CinetPay + variables `CINETPAY_APIKEY` et
+`CINETPAY_SITE_ID` — procédure détaillée dans `docs/activation-paiement.md`.
+Jusqu'à activation, les boutons de formule répondent « paiements pas encore activés ».
+
 ## Finalisation (phase 2) — même jour
 
 Nouvelles fonctionnalités sur la même branche :
