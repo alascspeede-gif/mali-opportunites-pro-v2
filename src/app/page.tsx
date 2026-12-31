@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
 import {
   Search,
@@ -20,6 +20,7 @@ import {
   CheckCircle2,
   Eye,
   EyeOff,
+  Megaphone,
 } from "lucide-react";
 
 import type { Opportunity } from "@/lib/types";
@@ -32,6 +33,16 @@ const categories = [
   "Formation",
   "Concours",
 ] as const;
+
+type AdCampaign = {
+  id: string;
+  title: string;
+  advertiser_name: string;
+  image_url: string | null;
+  placement: string;
+};
+
+type AdSenseConfig = { client: string; slotTop: string; slotMid: string };
 
 export default function Home() {
   const supabase = useMemo(() => createClient(), []);
@@ -56,6 +67,13 @@ export default function Home() {
   const [notice, setNotice] = useState("");
   const [showLogin, setShowLogin] = useState(false);
 
+  // Publicité et sponsorisations (cahier des charges — monétisation hybride)
+  const [ads, setAds] = useState<AdCampaign[]>([]);
+  const [sponsoredIds, setSponsoredIds] = useState<string[]>([]);
+  const [adsense, setAdsense] = useState<AdSenseConfig>({ client: "", slotTop: "", slotMid: "" });
+  const [consent, setConsent] = useState<string | null>(null);
+  const trackedImpressions = useRef<Set<string>>(new Set());
+
   useEffect(() => {
     if (!supabase) { setLoadingOpportunities(false); setNotice("La base de données Supabase doit être configurée pour afficher les annonces."); return; }
     let active = true;
@@ -73,8 +91,27 @@ export default function Home() {
         const { data: saved } = await supabase.from("favorites").select("opportunity_id");
         if (active) setFavorites((saved ?? []).map((item) => item.opportunity_id));
       }
+
+      // Publicités directes actives, sponsorisations et paramètres AdSense.
+      // Les erreurs sont silencieuses : sans la migration de monétisation,
+      // le site reste pleinement fonctionnel (pas de publicité affichée).
+      const [adsResult, promosResult, settingsResult] = await Promise.all([
+        supabase.from("ad_campaigns").select("id,title,advertiser_name,image_url,placement").order("created_at", { ascending: false }),
+        supabase.from("opportunity_promotions").select("opportunity_id"),
+        supabase.from("site_settings").select("key,value").in("key", ["adsense_client", "adsense_slot_top", "adsense_slot_mid"]),
+      ]);
+      if (!active) return;
+      if (adsResult.data) setAds(adsResult.data as AdCampaign[]);
+      if (promosResult.data) setSponsoredIds(promosResult.data.map((row) => row.opportunity_id));
+      if (settingsResult.data) {
+        const map: Record<string, string> = {};
+        for (const row of settingsResult.data) map[row.key] = row.value ?? "";
+        setAdsense({ client: map.adsense_client ?? "", slotTop: map.adsense_slot_top ?? "", slotMid: map.adsense_slot_mid ?? "" });
+      }
+      void supabase.rpc("track_page_view").then(() => undefined, () => undefined);
     };
     void load();
+    setConsent(window.localStorage.getItem("mop-consent"));
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
       setUserEmail(session?.user?.email ?? null);
       if (!session) setFavorites([]);
@@ -82,9 +119,11 @@ export default function Home() {
     return () => { active = false; listener.subscription.unsubscribe(); };
   }, [supabase]);
 
+  // Annonces sponsorisées : positionnement prioritaire, badge visible,
+  // clairement distinguées des annonces ordinaires.
   const items = useMemo(
-    () =>
-      opportunities.filter((item: Opportunity) => {
+    () => {
+      const filtered = opportunities.filter((item: Opportunity) => {
         const matchesCategory =
           category === "Tout" || item.category === category;
 
@@ -92,9 +131,86 @@ export default function Home() {
           `${item.title} ${item.organization} ${item.location}`.toLowerCase();
 
         return matchesCategory && haystack.includes(query.toLowerCase()) && (!favoritesOnly || favorites.includes(item.id));
-      }),
-    [opportunities, query, category, favoritesOnly, favorites]
+      });
+      return [
+        ...filtered.filter((item) => sponsoredIds.includes(item.id)),
+        ...filtered.filter((item) => !sponsoredIds.includes(item.id)),
+      ];
+    },
+    [opportunities, query, category, favoritesOnly, favorites, sponsoredIds]
   );
+
+  function saveConsent(choice: "accepted" | "refused") {
+    window.localStorage.setItem("mop-consent", choice);
+    setConsent(choice);
+  }
+
+  // Charge le script AdSense uniquement après consentement et si le
+  // propriétaire a activé son compte (aucune publicité Google sinon).
+  useEffect(() => {
+    if (consent !== "accepted" || !adsense.client) return;
+    if (document.querySelector("script[data-mop-adsense]")) return;
+    const script = document.createElement("script");
+    script.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(adsense.client)}`;
+    script.async = true;
+    script.crossOrigin = "anonymous";
+    script.setAttribute("data-mop-adsense", "1");
+    document.head.appendChild(script);
+  }, [consent, adsense.client]);
+
+  function trackImpression(ad: AdCampaign) {
+    if (trackedImpressions.current.has(ad.id)) return;
+    trackedImpressions.current.add(ad.id);
+    if (!supabase) return;
+    void supabase.rpc("track_ad_event", { p_campaign_id: ad.id, p_type: "impression" }).then(() => undefined, () => undefined);
+  }
+
+  function AdBanner({ placement }: { placement: "home_top" | "home_mid" }) {
+    const campaign = ads.find((ad) => ad.placement === placement);
+    if (campaign) {
+      return (
+        <div style={{ margin: "18px 0" }} onLoad={() => trackImpression(campaign)}>
+          <a
+            href={`/api/ads/click?id=${campaign.id}`}
+            target="_blank"
+            rel="noreferrer nofollow sponsored"
+            aria-label={`Publicité : ${campaign.title}`}
+            style={{ display: "block", borderRadius: 14, overflow: "hidden", border: "1px solid #e0e6eb", background: "#f7f9fb", textDecoration: "none" }}
+          >
+            {campaign.image_url ? (
+              // Bannière image — respecte la largeur, s'adapte au mobile.
+              <img src={campaign.image_url} alt={`Publicité : ${campaign.title}`} style={{ display: "block", width: "100%", height: "auto", maxHeight: 140, objectFit: "cover" }} />
+            ) : (
+              <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "16px 18px" }}>
+                <span style={{ color: "#b8860b" }}><Megaphone size={22} /></span>
+                <div>
+                  <b style={{ color: "#17324a" }}>{campaign.title}</b>
+                  <div style={{ color: "#687887", fontSize: 13 }}>{campaign.advertiser_name} · Publicité</div>
+                </div>
+              </div>
+            )}
+          </a>
+        </div>
+      );
+    }
+    if (consent === "accepted" && adsense.client) {
+      const slot = placement === "home_top" ? adsense.slotTop : adsense.slotMid;
+      if (!slot) return null;
+      return (
+        <div style={{ margin: "18px 0", minHeight: 90 }}>
+          <ins
+            className="adsbygoogle"
+            style={{ display: "block" }}
+            data-ad-client={adsense.client}
+            data-ad-slot={slot}
+            data-ad-format="auto"
+            data-full-width-responsive="true"
+          />
+        </div>
+      );
+    }
+    return null;
+  }
 
   async function subscribe(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -334,6 +450,8 @@ export default function Home() {
         </div>
       </section>
 
+      <AdBanner placement="home_top" />
+
       <section className="stats">
         <div>
           <b>5</b>
@@ -402,6 +520,9 @@ export default function Home() {
               <div className="op-top">
                 <span className="category-tag">{item.category}</span>
                 <button type="button" className="favorite-button" onClick={() => void toggleFavorite(item.id)} aria-label="Ajouter aux favoris">{favorites.includes(item.id) ? "♥" : "♡"}</button>
+                {sponsoredIds.includes(item.id) && (
+                  <span className="featured" style={{ background: "#b8860b" }} title="Annonce mise en avant par son annonceur">Sponsorisé</span>
+                )}
                 {item.is_featured && (
                   <span className="featured">À la une</span>
                 )}
@@ -439,6 +560,8 @@ export default function Home() {
             <div className="empty">Aucune opportunité vérifiée n’est publiée pour le moment. Revenez bientôt.</div>
           )}
         </div>
+
+        <AdBanner placement="home_mid" />
 
         <p className="disclaimer">
           Chaque annonce publiée sur Mali Opportunités Pro devra être vérifiée et accompagnée de sa source officielle.
@@ -625,6 +748,31 @@ export default function Home() {
         <div className="toast" role="status">
           {notice}
           <button onClick={() => setNotice("")}>×</button>
+        </div>
+      )}
+
+      {consent === null && (
+        <div
+          role="dialog"
+          aria-label="Consentement aux cookies"
+          style={{
+            position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 60,
+            background: "#123c5a", color: "white",
+            padding: "14px 18px", display: "flex", gap: 14,
+            alignItems: "center", justifyContent: "center", flexWrap: "wrap",
+            fontSize: 14,
+          }}
+        >
+          <span style={{ flex: "1 1 320px", textAlign: "center" }}>
+            Autorisez-vous les cookies publicitaires ? Aucun choix n&apos;est obligatoire pour consulter les opportunités.{" "}
+            <a href="/legal/confidentialite" style={{ color: "#ffd77a" }}>En savoir plus</a>
+          </span>
+          <button onClick={() => saveConsent("accepted")} style={{ background: "#ffd77a", color: "#123c5a", border: 0, borderRadius: 8, padding: "10px 18px", fontWeight: 700, cursor: "pointer" }}>
+            Accepter
+          </button>
+          <button onClick={() => saveConsent("refused")} style={{ background: "transparent", color: "white", border: "1px solid #7ba3c4", borderRadius: 8, padding: "10px 18px", cursor: "pointer" }}>
+            Refuser
+          </button>
         </div>
       )}
 

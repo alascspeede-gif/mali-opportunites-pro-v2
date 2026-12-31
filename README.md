@@ -58,6 +58,37 @@ Corrections apportées sur la branche `phase1-corrections` :
 - Limitation de débit élémentaire sur `/api/newsletter` (5 demandes par minute et par IP, 1 par minute et par adresse ; à consolider en phase 2 côté base de données).
 - Versionnage de référence de la fonction RPC `subscribe_newsletter` dans `supabase/reference_subscribe_newsletter.sql` (à comparer avec la version en base avant exécution).
 
+## Monétisation hybride (phase 4)
+
+Quatre sources de revenus, actives ou prêtes à l'activation (cahier des charges du 31/12/2026) :
+
+1. **Abonnements** (phase 3) : essentiel 1 500 / premium 2 500 FCFA — paiement
+   automatique CinetPay prêt, mode manuel Orange Money disponible.
+2. **Publicités directes** : bannières d'entreprises, ONG, écoles — création et
+   suivi (impressions, clics) dans `/admin/campagnes`, expiration automatique
+   par dates, tarifs suivis en FCFA. Deux emplacements actifs : haut et milieu
+   de page d'accueil (emplacements `category` et `footer` réservés en base).
+3. **Google AdSense** : préparé et désactivé tant que le compte n'est pas
+   validé par Google — identifiant et blocs d'annonces renseignés dans
+   `/admin/parametres`, fichier `ads.txt` servi automatiquement, bandeau de
+   consentement aux cookies (aucune publicité Google sans acceptation).
+4. **Annonces sponsorisées** : mise en avant payante dans `/admin/sponsorisations` —
+   positionnement prioritaire et badge « Sponsorisé » bien visible, durée
+   configurable (1 à 90 jours), expiration automatique.
+
+Tableau de bord `/admin` : revenus par source (abonnements du mois, campagnes,
+sponsorisations — AdSense suivi dans le tableau de bord Google), pages vues
+(compteur journalier sans données personnelles), comptes et abonnements.
+
+Migration obligatoire : `supabase/migrations/phase4_monetisation.sql`
+(inclut aussi les fonctions de la phase 2 — désabonnement newsletter, paiement
+manuel, paramètres). Politiques RLS : seules les campagnes et sponsorisations
+actives et non expirées sont publiques ; expiration automatique par dates.
+
+À la charge du propriétaire : création du compte Google AdSense (validation
+Google obligatoire avant tout affichage), création du compte marchand CinetPay,
+plan Vercel Pro avant tout encaissement commercial.
+
 ## Paiement Mobile Money (phase 3, prêt à l'activation)
 
 Intégration CinetPay complète dans le code, désactivée tant que les clés marchand

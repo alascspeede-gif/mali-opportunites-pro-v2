@@ -28,6 +28,15 @@ export default function AdminPage() {
     newsletter_total: "Abonnés newsletter (total)",
     abonnements_actifs: "Abonnements actifs",
     abonnements_en_attente: "Abonnements en attente",
+    campagnes_actives: "Campagnes pub actives",
+    campagnes_en_attente: "Campagnes en attente",
+    sponsorisations_actives: "Sponsorisations actives",
+    revenu_abonnements_mois: "Revenus abonnements (mois, FCFA)",
+    revenus_campagnes: "Revenus publicités (FCFA)",
+    revenus_sponsorisations: "Revenus sponsorisés (FCFA)",
+    pages_vues_jour: "Pages vues (aujourd'hui)",
+    pages_vues_7j: "Pages vues (7 jours)",
+    pages_vues_total: "Pages vues (total)",
   };
 
   const loadStats = useCallback(async () => {
@@ -117,6 +126,12 @@ export default function AdminPage() {
       <a href="/" style={{ color: "#176b9a", textDecoration: "none" }}>← Retour au site</a>
       <h1 style={{ fontSize: 28, margin: "18px 0 6px" }}>Administration des annonces</h1>
       <p style={{ color: "#667788", marginTop: 0 }}>Publiez uniquement des opportunités vérifiées avec leur source officielle.</p>
+      <nav style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "10px 0 4px" }}>
+        <span style={{ padding: "8px 12px", borderRadius: 8, background: "#123c5a", color: "white", fontWeight: 700, fontSize: 14 }}>Annonces</span>
+        <a href="/admin/campagnes" style={{ padding: "8px 12px", borderRadius: 8, border: "1px solid #ccd5dd", textDecoration: "none", color: "#17324a", fontWeight: 600, fontSize: 14 }}>Campagnes pub</a>
+        <a href="/admin/sponsorisations" style={{ padding: "8px 12px", borderRadius: 8, border: "1px solid #ccd5dd", textDecoration: "none", color: "#17324a", fontWeight: 600, fontSize: 14 }}>Sponsorisations</a>
+        <a href="/admin/parametres" style={{ padding: "8px 12px", borderRadius: 8, border: "1px solid #ccd5dd", textDecoration: "none", color: "#17324a", fontWeight: 600, fontSize: 14 }}>Paramètres</a>
+      </nav>
       {message && <p role="status" style={{ background: "#f1f5f8", padding: 12, borderRadius: 8 }}>{message}</p>}
       {!authorized ? (
         <section style={{ border: "1px solid #d8e0e7", borderRadius: 12, padding: 20, marginTop: 20 }}>

@@ -6,7 +6,7 @@ import { rateLimit, clientIp } from "@/lib/rate-limit";
 // cru sur parole : on extrait l'identifiant de transaction, puis l'activation
 // repose exclusivement sur la vérification directe auprès de CinetPay avec la
 // clé marchand. Sans paiement réellement complété chez le prestataire, rien
-// ne s'active — une notification forgée ne sert à rien. Sans paiement réellement complété chez le prestataire, rien ne s'active.
+// ne s'active — une notification forgée ne sert à rien.
 
 function extractTransactionId(source: Record<string, unknown>): string | null {
   const candidates = ["transaction_id", "cip_transaction_id", "token_transaction_id"];
