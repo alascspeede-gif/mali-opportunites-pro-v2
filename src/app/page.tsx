@@ -21,6 +21,7 @@ import {
   Eye,
   EyeOff,
   Megaphone,
+  MessageCircle,
 } from "lucide-react";
 
 import type { Opportunity } from "@/lib/types";
@@ -552,6 +553,17 @@ export default function Home() {
                 rel="noreferrer"
               >
                 Consulter la source <ArrowUpRight size={16} />
+              </a>
+
+              {/* Partage WhatsApp : canal de circulation n°1 des opportunités au Mali. */}
+              <a
+                className="op-link"
+                style={{ marginTop: 8, color: "#128c4b", borderColor: "#bfe3cf", display: "inline-flex", alignItems: "center", gap: 6, borderWidth: 1, borderStyle: "solid", borderRadius: 8, padding: "8px 12px", width: "auto", textDecoration: "none", fontWeight: 600, fontSize: 14 }}
+                href={`https://wa.me/?text=${encodeURIComponent(`📢 ${item.title} — ${item.organization} (${item.category})\n\nRetrouvez toutes les opportunités vérifiées au Mali sur Mali Opportunités Pro : ${typeof window !== "undefined" ? window.location.origin : "https://mali-opportunites-pro-v2-qk17.vercel.app"}`)}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <MessageCircle size={16} /> Partager sur WhatsApp
               </a>
             </article>
           ))}

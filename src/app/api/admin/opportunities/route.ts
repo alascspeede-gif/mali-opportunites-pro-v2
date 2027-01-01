@@ -77,6 +77,16 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ message: "Annonce archivée." });
     }
 
+    if (body.action === "publish") {
+      // Valide un brouillon issu de la collecte automatique : l'administrateur
+      // a lu l'offre et confirme sa publication.
+      const { error } = await access.supabase.from("opportunities")
+        .update({ status: "published", verified_at: new Date().toISOString() })
+        .eq("id", body.id);
+      if (error) return NextResponse.json({ error: "Publication impossible." }, { status: 500 });
+      return NextResponse.json({ message: "Annonce publiée." });
+    }
+
     const title = typeof body.title === "string" ? body.title.trim() : "";
     const organization = typeof body.organization === "string" ? body.organization.trim() : "";
     const category = typeof body.category === "string" ? body.category : "";

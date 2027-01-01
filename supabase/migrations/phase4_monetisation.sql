@@ -286,3 +286,44 @@ grant execute on function public.admin_stats() to authenticated;
 -- Note : les revenus Google AdSense sont encaissés et consultés directement
 -- dans le tableau de bord Google — ils ne transitent pas par la plateforme
 -- et sont donc suivis manuellement (aucun double comptage des transactions).
+
+-- ── 10) Automation : création de BROUILLONS par l'ingestion quotidienne ──
+-- La fonction n'insère jamais une annonce publiée : les offres collectées
+-- automatiquement arrivent en brouillon, l'administrateur valide en un clic.
+create or replace function public.ingest_draft_opportunity(
+  p_title text, p_organization text, p_category text, p_location text,
+  p_description text, p_source_url text, p_deadline date
+) returns uuid
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_id uuid;
+begin
+  if p_title is null or length(p_title) < 4
+     or p_source_url is null or length(p_source_url) < 8 then
+    return null;
+  end if;
+  if p_category not in ('Emploi', 'Stage', 'Bourse', 'Formation', 'Concours') then
+    return null;
+  end if;
+
+  -- Pas de doublon : une même source officielle = une seule annonce.
+  select id into v_id from public.opportunities
+   where source_url = p_source_url limit 1;
+  if v_id is not null then return v_id; end if;
+
+  insert into public.opportunities
+    (title, organization, category, location, description, source_url,
+     deadline, country_code, status, created_by)
+  values
+    (p_title, coalesce(nullif(p_organization, ''), '—'), p_category,
+     coalesce(nullif(p_location, ''), 'Mali'), left(p_description, 4000),
+     p_source_url, p_deadline, 'ML', 'draft', null)
+  returning id into v_id;
+  return v_id;
+end;
+$$;
+
+grant execute on function public.ingest_draft_opportunity(text, text, text, text, text, text, date) to anon, authenticated;

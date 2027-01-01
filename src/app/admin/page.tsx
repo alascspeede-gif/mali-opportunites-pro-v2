@@ -8,6 +8,7 @@ type Opportunity = {
 };
 
 const emptyForm = { title: "", organization: "", category: "Emploi", location: "", deadline: "", description: "", source_url: "" };
+const CATEGORIES = ["Emploi", "Stage", "Bourse", "Formation", "Concours"];
 
 export default function AdminPage() {
   const [items, setItems] = useState<Opportunity[]>([]);
@@ -17,6 +18,8 @@ export default function AdminPage() {
   const [busy, setBusy] = useState(false);
   const [authorized, setAuthorized] = useState(false);
   const [stats, setStats] = useState<Record<string, number> | null>(null);
+  const [importUrl, setImportUrl] = useState("");
+  const [importBusy, setImportBusy] = useState(false);
 
   const STATS_LABELS: Record<string, string> = {
     opportunites_publiees: "Annonces publiées",
@@ -74,6 +77,61 @@ export default function AdminPage() {
     setEditingId(item.id);
     setForm({ title: item.title, organization: item.organization, category: item.category, location: item.location, deadline: item.deadline ?? "", description: item.description, source_url: item.source_url });
     window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  // Import rapide : collez le lien d'une offre officielle, le serveur lit la
+  // page et pré-remplit le formulaire. Il ne reste qu'à vérifier et publier.
+  async function importFromLink() {
+    if (!importUrl.trim()) { setMessage("Collez d'abord le lien de l'offre."); return; }
+    setImportBusy(true);
+    setMessage("");
+    try {
+      const response = await fetch("/api/admin/import-lien", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: importUrl.trim() }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.draft) {
+        setMessage(result.error || "Import impossible. Remplissez le formulaire à la main.");
+        return;
+      }
+      const draft = result.draft as Record<string, string | null>;
+      setEditingId(null);
+      setForm({
+        title: draft.title ?? "",
+        organization: draft.organization ?? "",
+        category: CATEGORIES.includes(draft.category as string) ? (draft.category as string) : "Emploi",
+        location: draft.location ?? "Mali",
+        deadline: draft.deadline ?? "",
+        description: draft.description ?? "",
+        source_url: draft.source_url ?? importUrl.trim(),
+      });
+      setMessage("Informations extraites ✅ — vérifiez chaque champ, ajustez si besoin, puis appuyez sur Publier.");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch {
+      setMessage("Import impossible pour le moment. Remplissez le formulaire à la main.");
+    } finally {
+      setImportBusy(false);
+    }
+  }
+
+  async function publishDraft(id: string) {
+    setBusy(true);
+    try {
+      const response = await fetch("/api/admin/opportunities", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, action: "publish" }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) setMessage(result.error || "Publication impossible.");
+      else { setMessage("Annonce publiée ✅"); await load(); }
+    } catch {
+      setMessage("Impossible de joindre le serveur. Vérifiez votre connexion puis réessayez.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function save(e: FormEvent<HTMLFormElement>) {
@@ -155,6 +213,14 @@ export default function AdminPage() {
       )}
       <form onSubmit={save} style={{ display: "grid", gap: 14, background: "#f7f9fb", padding: 20, borderRadius: 14, margin: "22px 0" }}>
         <h2 style={{ margin: 0, fontSize: 19 }}>{editingId ? "Modifier une annonce" : "Publier une annonce"}</h2>
+        <div style={{ border: "1px dashed #9db8cd", borderRadius: 10, padding: 14, display: "grid", gap: 10 }}>
+          <b style={{ fontSize: 14 }}>⚡ Import rapide depuis un lien</b>
+          <p style={{ margin: 0, color: "#667788", fontSize: 13 }}>Collez le lien officiel de l'offre : le site lit la page et remplit le formulaire pour vous. Vérifiez, ajustez, publiez.</p>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <input style={{ ...inputStyle, flex: "1 1 220px" }} type="url" value={importUrl} onChange={(e) => setImportUrl(e.target.value)} placeholder="https://lien-officiel-de-loffre..." />
+            <button type="button" disabled={importBusy} onClick={() => void importFromLink()} style={{ background: "#176b9a", color: "white", border: 0, borderRadius: 8, padding: "12px 18px", fontWeight: 700, cursor: "pointer" }}>{importBusy ? "Lecture..." : "Extraire"}</button>
+          </div>
+        </div>
         <label style={labelStyle}>Intitulé<input style={inputStyle} required value={form.title} onChange={(e) => change("title", e.target.value)} /></label>
         <label style={labelStyle}>Organisation<input style={inputStyle} required value={form.organization} onChange={(e) => change("organization", e.target.value)} /></label>
         <label style={labelStyle}>Catégorie<select style={inputStyle} value={form.category} onChange={(e) => change("category", e.target.value)}>{["Emploi","Stage","Bourse","Formation","Concours"].map((item) => <option key={item}>{item}</option>)}</select></label>
@@ -169,10 +235,15 @@ export default function AdminPage() {
       </form>
       <h2 style={{ fontSize: 20 }}>Annonces ({items.length})</h2>
       <div style={{ display: "grid", gap: 10 }}>
-        {items.map((item) => <article key={item.id} style={{ border: "1px solid #e0e6eb", borderRadius: 10, padding: 15 }}>
+        {items.map((item) => <article key={item.id} style={{ border: item.status === "draft" ? "2px solid #f0b429" : "1px solid #e0e6eb", borderRadius: 10, padding: 15 }}>
           <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
-            <div><b>{item.title}</b><div style={{ color: "#687887", fontSize: 13 }}>{item.organization} · {item.category} · {item.location} · {item.status}</div></div>
+            <div>
+              <b>{item.title}</b>
+              {item.status === "draft" && <span style={{ marginLeft: 8, background: "#fff3cd", color: "#7a5d00", fontSize: 12, fontWeight: 700, padding: "2px 8px", borderRadius: 999 }}>À valider</span>}
+              <div style={{ color: "#687887", fontSize: 13 }}>{item.organization} · {item.category} · {item.location} · {item.status}</div>
+            </div>
             <div style={{ display: "flex", gap: 8 }}>
+              {item.status === "draft" && <button disabled={busy} onClick={() => void publishDraft(item.id)} style={{ padding: "8px 12px", background: "#1c7a3d", color: "white", border: 0, borderRadius: 6, fontWeight: 700, cursor: "pointer" }}>Publier</button>}
               <button onClick={() => edit(item)} style={{ padding: "8px 12px" }}>Modifier</button>
               {item.status !== "archived" && <button onClick={() => void archive(item.id)} style={{ padding: "8px 12px" }}>Archiver</button>}
             </div>
