@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 
 type Opportunity = {
   id: string; title: string; organization: string; category: string; location: string;
@@ -18,29 +18,19 @@ export default function AdminPage() {
   const [busy, setBusy] = useState(false);
   const [authorized, setAuthorized] = useState(false);
   const [stats, setStats] = useState<Record<string, number> | null>(null);
+  const [pendingPayments, setPendingPayments] = useState<number | null>(null);
   const [importUrl, setImportUrl] = useState("");
   const [importBusy, setImportBusy] = useState(false);
 
-  const STATS_LABELS: Record<string, string> = {
-    opportunites_publiees: "Annonces publiées",
-    opportunites_brouillons: "Brouillons",
-    opportunites_archivees: "Annonces archivées",
-    opportunites_expirees: "Expirées",
-    profils: "Comptes utilisateurs",
-    newsletter_actifs: "Abonnés newsletter (actifs)",
-    newsletter_total: "Abonnés newsletter (total)",
-    abonnements_actifs: "Abonnements actifs",
-    abonnements_en_attente: "Abonnements en attente",
-    campagnes_actives: "Campagnes pub actives",
-    campagnes_en_attente: "Campagnes en attente",
-    sponsorisations_actives: "Sponsorisations actives",
-    revenu_abonnements_mois: "Revenus abonnements (mois, FCFA)",
-    revenus_campagnes: "Revenus publicités (FCFA)",
-    revenus_sponsorisations: "Revenus sponsorisés (FCFA)",
-    pages_vues_jour: "Pages vues (aujourd'hui)",
-    pages_vues_7j: "Pages vues (7 jours)",
-    pages_vues_total: "Pages vues (total)",
-  };
+  const loadPendingPayments = useCallback(async () => {
+    try {
+      const response = await fetch("/api/admin/concours", { cache: "no-store" });
+      if (!response.ok) return;
+      const result = await response.json();
+      const pending = (result.purchases ?? []).filter((p: { status: string }) => p.status === "pending").length;
+      setPendingPayments(pending);
+    } catch { /* silencieux : compteur indicatif */ }
+  }, []);
 
   const loadStats = useCallback(async () => {
     try {
@@ -61,11 +51,12 @@ export default function AdminPage() {
       setItems(result.opportunities ?? []);
       setMessage("");
       void loadStats();
+      void loadPendingPayments();
     } catch {
       setAuthorized(false);
       setMessage("Impossible de joindre le serveur. Vérifiez votre connexion puis réessayez.");
     }
-  }, [loadStats]);
+  }, [loadStats, loadPendingPayments]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -199,19 +190,97 @@ export default function AdminPage() {
           <a href="/" style={{ display: "inline-block", background: "#123c5a", color: "white", borderRadius: 8, padding: "12px 18px", textDecoration: "none", fontWeight: 700 }}>Aller à la connexion</a>
         </section>
       ) : <>
-      {stats && (
-        <section style={{ border: "1px solid #d8e0e7", borderRadius: 12, padding: 18, marginTop: 18 }}>
-          <h2 style={{ margin: "0 0 12px", fontSize: 19 }}>Vue d'ensemble</h2>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 12 }}>
-            {Object.entries(STATS_LABELS).map(([key, label]) => (
-              <div key={key} style={{ background: "#f7f9fb", borderRadius: 10, padding: "12px 14px" }}>
-                <b style={{ fontSize: 22 }}>{typeof stats[key] === "number" ? stats[key] : 0}</b>
-                <div style={{ color: "#667788", fontSize: 13 }}>{label}</div>
-              </div>
-            ))}
+      {stats && (() => {
+        const s = (key: string) => (typeof stats[key] === "number" ? stats[key] : 0);
+        const revenus = s("revenu_abonnements_mois") + s("revenus_campagnes") + s("revenus_sponsorisations");
+        const fmt = (n: number) => n.toLocaleString("fr-FR");
+        const card = (value: string, label: string, color?: string): ReactNode => (
+          <div key={label} style={{ background: "#f7f9fb", borderRadius: 10, padding: "12px 14px" }}>
+            <b style={{ fontSize: 21, color: color ?? "#17324a" }}>{value}</b>
+            <div style={{ color: "#667788", fontSize: 12.5 }}>{label}</div>
           </div>
-        </section>
-      )}
+        );
+        const grid = { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 10 } as const;
+        const todoDrafts = s("opportunites_brouillons");
+        return (
+          <>
+            {(todoDrafts > 0 || (pendingPayments ?? 0) > 0) && (
+              <section style={{ border: "2px solid #f0b429", borderRadius: 12, padding: 16, marginTop: 18, background: "#fffbe9" }}>
+                <h2 style={{ margin: "0 0 10px", fontSize: 18 }}>⏳ À traiter maintenant</h2>
+                <div style={{ display: "grid", gap: 8 }}>
+                  {todoDrafts > 0 && (
+                    <a href="#annonces-liste" style={{ textDecoration: "none", color: "#17324a", background: "white", borderRadius: 10, padding: "10px 14px", border: "1px solid #e0d5a8", fontSize: 14.5 }}>
+                      <b>{todoDrafts}</b> brouillon{todoDrafts > 1 ? "s" : ""} d'annonce{todoDrafts > 1 ? "s" : ""} à valider — cliquez pour y aller ↓
+                    </a>
+                  )}
+                  {(pendingPayments ?? 0) > 0 && (
+                    <a href="/admin/concours" style={{ textDecoration: "none", color: "#17324a", background: "white", borderRadius: 10, padding: "10px 14px", border: "1px solid #e0d5a8", fontSize: 14.5 }}>
+                      <b>{pendingPayments}</b> paiement{pendingPayments! > 1 ? "s" : ""} Orange Money à vérifier — cliquez pour valider
+                    </a>
+                  )}
+                </div>
+              </section>
+            )}
+
+            <section style={{ border: "1px solid #d8e0e7", borderRadius: 12, padding: 18, marginTop: 18, background: "linear-gradient(135deg, #123c5a 0%, #1a5a7a 100%)", color: "white" }}>
+              <h2 style={{ margin: "0 0 12px", fontSize: 19, color: "#fff" }}>💰 Revenus encaissés et engagés (FCFA)</h2>
+              <div style={{ display: "grid", gap: 10, gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))" }}>
+                <div style={{ background: "rgba(255,255,255,.12)", borderRadius: 10, padding: "12px 14px" }}>
+                  <b style={{ fontSize: 26, color: "#ffd77a" }}>{fmt(revenus)}</b>
+                  <div style={{ color: "#cfe3f0", fontSize: 12.5 }}>Total — ce mois</div>
+                </div>
+                <div style={{ background: "rgba(255,255,255,.12)", borderRadius: 10, padding: "12px 14px" }}>
+                  <b style={{ fontSize: 21, color: "#fff" }}>{fmt(s("revenu_abonnements_mois"))}</b>
+                  <div style={{ color: "#cfe3f0", fontSize: 12.5 }}>Abonnements (mois)</div>
+                </div>
+                <div style={{ background: "rgba(255,255,255,.12)", borderRadius: 10, padding: "12px 14px" }}>
+                  <b style={{ fontSize: 21, color: "#fff" }}>{fmt(s("revenus_campagnes"))}</b>
+                  <div style={{ color: "#cfe3f0", fontSize: 12.5 }}>Publicités directes</div>
+                </div>
+                <div style={{ background: "rgba(255,255,255,.12)", borderRadius: 10, padding: "12px 14px" }}>
+                  <b style={{ fontSize: 21, color: "#fff" }}>{fmt(s("revenus_sponsorisations"))}</b>
+                  <div style={{ color: "#cfe3f0", fontSize: 12.5 }}>Sponsorisations</div>
+                </div>
+              </div>
+              <div style={{ color: "#9db8cd", fontSize: 12, marginTop: 10 }}>
+                Les revenus Google AdSense sont consultés directement dans le tableau de bord Google.
+              </div>
+            </section>
+
+            <section style={{ border: "1px solid #d8e0e7", borderRadius: 12, padding: 18, marginTop: 16 }}>
+              <h2 style={{ margin: "0 0 12px", fontSize: 18 }}>📢 Publicité et sponsorisation</h2>
+              <div style={grid}>
+                {card(fmt(s("campagnes_actives")), "Campagnes pub actives", "#176b3a")}
+                {card(fmt(s("campagnes_en_attente")), "Campagnes en attente")}
+                {card(fmt(s("sponsorisations_actives")), "Sponsorisations actives", "#176b3a")}
+                {card(fmt(s("abonnements_actifs")), "Abonnements actifs", "#176b3a")}
+                {card(fmt(s("abonnements_en_attente")), "Abonnements en attente")}
+              </div>
+            </section>
+
+            <section style={{ border: "1px solid #d8e0e7", borderRadius: 12, padding: 18, marginTop: 16 }}>
+              <h2 style={{ margin: "0 0 12px", fontSize: 18 }}>📊 Audience</h2>
+              <div style={grid}>
+                {card(fmt(s("pages_vues_jour")), "Pages vues aujourd'hui")}
+                {card(fmt(s("pages_vues_7j")), "Pages vues (7 jours)")}
+                {card(fmt(s("pages_vues_total")), "Pages vues (total)")}
+                {card(fmt(s("newsletter_actifs")), "Abonnés newsletter (actifs)")}
+                {card(fmt(s("profils")), "Comptes utilisateurs")}
+              </div>
+            </section>
+
+            <section style={{ border: "1px solid #d8e0e7", borderRadius: 12, padding: 18, marginTop: 16, marginBottom: 8 }}>
+              <h2 style={{ margin: "0 0 12px", fontSize: 18 }}>📝 Contenu</h2>
+              <div style={grid}>
+                {card(fmt(s("opportunites_publiees")), "Annonces publiées", "#176b3a")}
+                {card(fmt(s("opportunites_brouillons")), "Brouillons à valider", s("opportunites_brouillons") > 0 ? "#b3261e" : undefined)}
+                {card(fmt(s("opportunites_archivees")), "Archivées")}
+                {card(fmt(s("opportunites_expirees")), "Expirées")}
+              </div>
+            </section>
+          </>
+        );
+      })()}
       <form onSubmit={save} style={{ display: "grid", gap: 14, background: "#f7f9fb", padding: 20, borderRadius: 14, margin: "22px 0" }}>
         <h2 style={{ margin: 0, fontSize: 19 }}>{editingId ? "Modifier une annonce" : "Publier une annonce"}</h2>
         <div style={{ border: "1px dashed #9db8cd", borderRadius: 10, padding: 14, display: "grid", gap: 10 }}>
@@ -234,7 +303,7 @@ export default function AdminPage() {
           {editingId && <button type="button" onClick={() => { setEditingId(null); setForm(emptyForm); }} style={{ padding: "12px 18px", borderRadius: 8, border: "1px solid #ccd5dd", background: "white" }}>Annuler</button>}
         </div>
       </form>
-      <h2 style={{ fontSize: 20 }}>Annonces ({items.length})</h2>
+      <h2 id="annonces-liste" style={{ fontSize: 20, marginTop: 30 }}>Annonces ({items.length})</h2>
       <div style={{ display: "grid", gap: 10 }}>
         {items.map((item) => <article key={item.id} style={{ border: item.status === "draft" ? "2px solid #f0b429" : "1px solid #e0e6eb", borderRadius: 10, padding: 15 }}>
           <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
