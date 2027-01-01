@@ -55,13 +55,13 @@ function guessCategory(text: string): string {
 }
 
 async function fetchReliefWeb(): Promise<ReliefWebJob[]> {
+  // Syntaxe documentée : filter[field]=…&filter[value]=… (validée en test).
   const params = new URLSearchParams({
     appname: RELIEFWEB_APPNAME,
     limit: "25",
     sort: "date:desc",
   });
-  // Deux syntaxes de filtre acceptées selon la révision de l'API v2.
-  const url = `https://api.reliefweb.int/v2/jobs?${params}&filter[0][field]=country&filter[0][value]=Mali`;
+  const url = `https://api.reliefweb.int/v2/jobs?${params}&filter[field]=country&filter[value]=Mali`;
   const response = await fetch(url, {
     headers: { "Accept": "application/json" },
     signal: AbortSignal.timeout(20000),
