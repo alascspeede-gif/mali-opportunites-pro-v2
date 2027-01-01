@@ -354,6 +354,9 @@ export default function Home() {
           <a href="#opportunites" onClick={() => setMobileOpen(false)}>
             Opportunités
           </a>
+          <a href="/concours" onClick={() => setMobileOpen(false)}>
+            Prépa Concours
+          </a>
           <a href="#fonctionnement" onClick={() => setMobileOpen(false)}>
             Comment ça marche
           </a>

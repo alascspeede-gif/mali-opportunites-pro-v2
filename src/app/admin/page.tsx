@@ -187,6 +187,7 @@ export default function AdminPage() {
       <nav style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "10px 0 4px" }}>
         <span style={{ padding: "8px 12px", borderRadius: 8, background: "#123c5a", color: "white", fontWeight: 700, fontSize: 14 }}>Annonces</span>
         <a href="/admin/campagnes" style={{ padding: "8px 12px", borderRadius: 8, border: "1px solid #ccd5dd", textDecoration: "none", color: "#17324a", fontWeight: 600, fontSize: 14 }}>Campagnes pub</a>
+        <a href="/admin/concours" style={{ padding: "8px 12px", borderRadius: 8, border: "1px solid #ccd5dd", textDecoration: "none", color: "#17324a", fontWeight: 600, fontSize: 14 }}>Paiements concours</a>
         <a href="/admin/sponsorisations" style={{ padding: "8px 12px", borderRadius: 8, border: "1px solid #ccd5dd", textDecoration: "none", color: "#17324a", fontWeight: 600, fontSize: 14 }}>Sponsorisations</a>
         <a href="/admin/parametres" style={{ padding: "8px 12px", borderRadius: 8, border: "1px solid #ccd5dd", textDecoration: "none", color: "#17324a", fontWeight: 600, fontSize: 14 }}>Paramètres</a>
       </nav>
