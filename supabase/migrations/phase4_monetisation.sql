@@ -167,6 +167,11 @@ grant select on table public.opportunity_promotions to anon, authenticated;
 grant insert, update, delete on table public.ad_campaigns to authenticated, service_role;
 grant insert, update, delete on table public.opportunity_promotions to authenticated, service_role;
 
+-- La fonction d'aide utilisée par les politiques RLS doit être exécutable
+-- par les rôles anon et authenticated, sinon toute lecture des tables
+-- échoue avec « 42501 permission denied for function is_current_user_admin ».
+grant execute on function public.is_current_user_admin() to anon, authenticated;
+
 -- ── 6) Suivi publicitaire : impressions et clics ──
 create or replace function public.track_ad_event(p_campaign_id uuid, p_type text)
 returns void
